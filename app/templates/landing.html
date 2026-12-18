@@ -6,7 +6,7 @@
 <link rel="icon" href="/static/ghost.png"><link rel="stylesheet" href="/static/marketing.css"></head>
 <body class="mk">
 <div class="nav"><div class="wrap"><a class="logo" href="/"><img src="/static/ghost.png" alt="">bumpy<b>.</b></a>
-<nav><a href="/features">Features</a><a href="/faq">FAQ</a><a href="/purchase">Pricing</a></nav><a class="btn sm" href="/dashboard">Log in</a></div></div>
+<nav><a href="/features">Features</a><a href="/faq">FAQ</a><a href="/purchase">Pricing</a></nav><a class="btn sm" href="/reminders/">Promemoria</a><a class="btn sm" href="/dashboard">Log in</a></div></div>
 
 <section class="hero"><div class="wrap">
 <p class="eyebrow">24/7 for Discord Servers</p>
@@ -38,13 +38,13 @@
 <div class="step"><i>2</i><h3>Add Bumpy to Discord</h3><p>Authorize the bot and choose your bump channel.</p></div>
 <div class="step"><i>3</i><h3>Check the schedule</h3><p>Your dashboard shows the next bump and flags missing permissions.</p></div>
 </div>
-<h3 class="mt">Preview your server</h3><p>No sign-in needed for a preview.</p>
+<h3 class="mt">Preview your server</h3><p>Sign in to preview your server.</p>
 <form class="prev" id="preview"><input name="invite" placeholder="discord.gg/your-invite" required><button class="btn">Preview</button></form>
 <p class="out" id="prevOut"></p>
 </div></section>
 
 <section class="sec"><div class="wrap">
-<div class="revHead"><div><p class="eyebrow">Customer reviews</p><h2>−6,622 reviews</h2></div><a class="btn ghost sm" href="https://discord.gg/TsR9YDjG3w" target="_blank" rel="noopener">View on Discord ↗</a></div>
+<div class="revHead"><div><p class="eyebrow">Customer reviews</p><h2>Community feedback</h2></div><a class="btn ghost sm" href="https://discord.gg/TsR9YDjG3w" target="_blank" rel="noopener">View on Discord ↗</a></div>
 <div class="reviews">
 {% for name, date, text, avatar in [
  ("xd","12/15/26, 12:25 PM","Excellent service! Very fast responses, professional support, and everything was handled smoothly. Highly recommended!","e0b667390d7ea749e7a739de8a1474d7"),
@@ -98,8 +98,8 @@
 <div class="plan"><div class="n">6 slots</div><div class="p">$14.49</div><div class="u"><b>$2.42 per slot</b><br>Save 50.5% per slot</div><a class="btn ghost" href="/purchase?plan=6">Get 6 slots</a></div>
 </div>
 <p class="incl">Every monthly plan includes <b>Smart spacing</b> · <b>Account cycling</b> · <b>Health checks</b> · <b>Activity history</b> · <b>Discord support</b></p>
-<div class="size"><h3>Choose another size</h3><p>Choose up to 100 slots with crypto. One listing bot on one server per slot.</p>
-<div class="sizer"><input type="number" id="n" value="12" min="7" max="100"><div><b id="tot">$26.49 / month</b><small id="per">$2.21 per slot · Card, PayPal or crypto</small></div><a class="btn" id="go" href="/purchase?plan=12">Choose 12 slots</a></div>
+<div class="size"><h3>Choose another size</h3><p>Choose up to 100 slots. One listing bot on one server per slot.</p>
+<div class="sizer"><input type="number" id="n" value="12" min="7" max="100"><div><b id="tot">$26.49 / month</b><small id="per">$2.21 per slot · Card or PayPal</small></div><a class="btn" id="go" href="/purchase?plan=12">Choose 12 slots</a></div>
 </div>
 <div class="cta-row">
 <div class="card2"><span class="tag2">7 DAYS</span><h3>Free trial</h3><p>Full right now · Get an email when a spot opens</p><a class="btn ghost" href="/purchase?trial=1">Trial waitlist</a></div>
@@ -108,10 +108,7 @@
 </div>
 <p class="eyebrow mt">Payment methods</p>
 <div class="pay">
-<img src="/static/brands/bitcoin.svg" alt="BTC"><span>BTC</span>
-<img src="/static/brands/solana.svg" alt="SOL"><span>SOL</span>
-<img src="/static/brands/litecoin.svg" alt="LTC"><span>LTC</span> &amp; more
-<img src="/static/brands/binance.svg" alt="Binance"><span>Binance</span>
+<span>Crypto temporarily unavailable</span>
 <img src="/static/brands/paypal.svg" alt="PayPal"><span>PayPal</span>
 <span>Bank transfer</span><span>Credit / debit card</span>
 </div>
@@ -138,50 +135,4 @@
 <small>Bumpy · automated bumping for Discord listings.</small>
 </div></div>
 
-<script>
-const feed = document.getElementById('feed');
-const beats = [
-  ['Account 1', 'used /bump', 'DISBOARD · APP · 4:00 PM', true],
-  ['DISBOARD', 'is responding…', 'DISBOARD · APP · 4:00 PM', false],
-  ['DISBOARD', 'Bump done! 👍', 'DISBOARD · APP · 4:00 PM', true],
-  ['DISBOARD', 'Check it out on DISBOARD.', 'DISBOARD · APP · 4:00 PM', true],
-];
-let i = 0;
-function beat() {
-  feed.replaceChildren();
-  const [who, text, meta, ok] = beats[i % beats.length];
-  const row = document.createElement('div');
-  row.className = 'msg';
-  row.innerHTML = '<img src="/static/brands/disboard.png" alt=""><div><div class="who">' + meta + '</div><div class="body"><b>' + who + '</b> ' + text + '</div></div>';
-  feed.appendChild(row);
-  i++;
-}
-beat(); setInterval(beat, 2000);
-const clock = document.getElementById('clock');
-const tick = () => clock.textContent = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-tick(); setInterval(tick, 20000);
-setInterval(async () => {
-  try { const d = await (await fetch('/api/live')).json();
-    document.getElementById('live').textContent = d.bumps.toLocaleString(); } catch {}
-}, 15000);
-const n = document.getElementById('n');
-const price = (s) => s <= 1 ? 488 : s === 3 ? 799 : s === 6 ? 1449 : s === 12 ? 2649 : Math.round(221 * s);
-function quote() {
-  const s = Math.max(7, Math.min(100, +n.value || 12));
-  const cents = price(s);
-  document.getElementById('tot').textContent = '$' + (cents / 100).toFixed(2) + ' / month';
-  document.getElementById('per').textContent = '$' + (cents / 100 / s).toFixed(2) + ' per slot · Card, PayPal or crypto';
-  document.getElementById('go').textContent = 'Choose ' + s + ' slots';
-  document.getElementById('go').href = '/purchase?plan=' + s;
-}
-n.oninput = quote; quote();
-document.getElementById('preview').onsubmit = async (e) => {
-  e.preventDefault();
-  const out = document.getElementById('prevOut');
-  try {
-    const r = await fetch('/api/preview', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ invite: e.target.invite.value }) });
-    const d = await r.json();
-    out.textContent = r.ok ? 'Found ' + d.guild_name + ' · ' + d.members + ' members' : d.detail;
-  } catch { out.textContent = 'Errore di rete'; }
-};
-</script></body></html>
+<script defer src="/static/landing.js"></script></body></html>

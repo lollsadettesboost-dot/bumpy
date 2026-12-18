@@ -46,4 +46,4 @@ def cleanup() -> None:
         c.execute("DELETE FROM login_attempts WHERE ts<=?", (now() - 3600,))
         c.execute("DELETE FROM oauth_states WHERE created_at<=?", (now() - 600,))
         c.execute("DELETE FROM notifications WHERE created_at<=?", (now() - 2592000,))
-        c.execute("DELETE FROM command_cache WHERE fetched_at<=?", (now() - 86400))
+        c.execute("DELETE FROM command_cache WHERE fetched_at<=?", (now() - 86400,))

@@ -95,6 +95,9 @@ CREATE TABLE IF NOT EXISTS counters(key TEXT PRIMARY KEY,value INTEGER NOT NULL 
 
 def init() -> None:
     with db() as c:
+        version = c.execute("PRAGMA user_version").fetchone()[0]
+        if version > SCHEMA_VERSION:
+            raise RuntimeError("Database was created by a newer version of Bumpy; use a separate DB_PATH")
         c.commit()
         c.execute("pragma journal_mode=WAL")
         c.executescript(

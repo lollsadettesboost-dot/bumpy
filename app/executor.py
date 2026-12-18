@@ -9,7 +9,8 @@ API = "https://discord.com/api/v10"
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
 
 CONFIRM = re.compile(r"bump\s+(done|complete|successful)|bumped\s+(your|the)\s+server|:thumbsup:", re.I)
-COOLDOWN = re.compile(r"wait|next\s+bump|again\s+in|in\s+(\d+)\s*(second|minute|hour)", re.I)
+COOLDOWN = re.compile(r"wait|next\s+bump|again\s+in|in\s+\d+\s*(?:second|minute|hour)", re.I)
+DURATION = re.compile(r"(\d+)\s*(second|minute|hour)s?\b", re.I)
 CAPTCHA = re.compile(r"captcha|hcaptcha|verify\s+you\s+are\s+human", re.I)
 DENIED = re.compile(r"missing\s+access|no\s+permission|don'?t\s+have\s+permission", re.I)
 
@@ -46,11 +47,9 @@ def classify(content: str) -> tuple[str, int | None]:
         return "confirmed", None
     m = COOLDOWN.search(content)
     if m:
-        seconds = None
-        if m.group(1):
-            n = int(m.group(1))
-            unit = m.group(2).lower()
-            seconds = n * (1 if unit.startswith("second") else 60 if unit.startswith("minute") else 3600)
+        durations = DURATION.findall(content)
+        seconds = sum(int(value) * {"second": 1, "minute": 60, "hour": 3600}[unit.lower()]
+                      for value, unit in durations) if durations else None
         return "cooldown", seconds
     if DENIED.search(content):
         return "denied", None

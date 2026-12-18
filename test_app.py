@@ -1,5 +1,6 @@
 import os, tempfile, unittest
 from pathlib import Path
+from unittest.mock import patch
 
 os.environ.setdefault("TOKEN_KEY", "3rZ1s0m2C0kZ0n4S1xQ0m7V0h8b9Y0p2L4w6T8u0A1c=")
 os.environ.setdefault("PUBLIC_URL", "http://localhost:8080")
@@ -9,8 +10,6 @@ from fastapi.testclient import TestClient
 from app import engine, executor, health, main
 from app.db import db, init, now
 
-tmp = tempfile.TemporaryDirectory()
-os.environ["DB_PATH"] = str(Path(tmp.name) / "test.db")
 
 
 def fake_guild(account, guild_id):
@@ -27,17 +26,34 @@ async def ok_channel(account, guild_id, channel_id):
     return True, "ready"
 
 
-class Base(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        init()
-        cls.client = TestClient(main.app)
+async def ok_overwrite(channel_id, target, allow):
+    return True, "granted"
 
+
+class Base(unittest.TestCase):
     def setUp(self):
-        health.probe_guild = ok_guild
-        health.probe_channel = ok_channel
-        executor.probe_channel = ok_channel
-        self.client.post("/register", json={"username": "tester", "password": "password123"})
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        environment = patch.dict(os.environ, {
+            "DB_PATH": str(Path(tmp.name) / "test.db"),
+            "REMINDERS_DB_PATH": str(Path(tmp.name) / "reminders.db"),
+            "BOT_TOKEN": "", "BOT_APP_ID": "", "PUBLIC_URL": "http://testserver",
+        })
+        environment.start()
+        self.addCleanup(environment.stop)
+        for target, replacement in (
+            ("app.health.probe_guild", ok_guild),
+            ("app.health.probe_channel", ok_channel),
+            ("app.executor.probe_channel", ok_channel),
+            ("app.provision.overwrite", ok_overwrite),
+        ):
+            mocked = patch(target, replacement)
+            mocked.start()
+            self.addCleanup(mocked.stop)
+        self.client = TestClient(main.app)
+        self.client.__enter__()
+        self.addCleanup(self.client.__exit__, None, None, None)
+        self.client.post("/register", json={"username": "tester", "password": "password123"}).raise_for_status()
         with db() as c:
             uid = c.execute("SELECT id FROM users WHERE username='tester'").fetchone()[0]
             c.execute("INSERT INTO subscriptions(user_id,slots,kind,status,created_at) VALUES(?,5,'monthly','active',?)",

@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field, ConfigDict
 from . import billing, bot, catalog, discord, engine, executor, health, metrics, provision
 from .db import db, init, now, read_counter
 from .vault import seal
+from .reminders import main as reminder_app
 
 load_dotenv()
 logging.basicConfig(format="%(asctime)s  %(message)s", datefmt="%H:%M:%S", level=os.getenv("LOG_LEVEL", "INFO"))
@@ -23,13 +24,15 @@ logging.getLogger("httpx").setLevel(logging.WARNING)
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     init()
+    reminder_worker, reminder_thread = reminder_app.start_worker()
     app.state.runner = engine.Runner()
-    app.state.runner.start()
-    await bot.register_commands()
     try:
+        app.state.runner.start()
+        await bot.register_commands()
         yield
     finally:
         app.state.runner.shutdown()
+        reminder_app.stop_worker(reminder_worker, reminder_thread)
 
 
 app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
@@ -37,6 +40,7 @@ APP_DIR = Path(__file__).resolve().parent
 app.mount("/static", StaticFiles(directory=APP_DIR / "static"))
 templates = Jinja2Templates(directory=APP_DIR / "templates")
 app.include_router(bot.router)
+app.mount("/reminders", reminder_app.app)
 
 SECURITY = {"Cache-Control": "no-store", "Referrer-Policy": "no-referrer",
             "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; img-src 'self' https://cdn.discordapp.com data:"}
@@ -290,7 +294,7 @@ def page(request: Request, server_id: int | None = None) -> Response:
             ctx["prefs"] = c.execute("SELECT p.*,u.created_at,u.discord_id FROM preferences p JOIN users u ON u.id=p.user_id "
                                      "WHERE p.user_id=?", (uid,)).fetchone()
             ctx["count"] = c.execute("SELECT count(*) FROM servers WHERE user_id=?", (uid,)).fetchone()[0]
-            ctx["slots"] = max(billing.slots(uid), ctx["count"], 1)
+            ctx["slots"] = max(billing.slots(uid, c), ctx["count"], 1)
             ctx["interval"] = int(os.getenv("SPACING_WINDOW", "7200")) / 60
             ctx["sub"] = c.execute("SELECT * FROM subscriptions WHERE user_id=? AND status IN ('active','trial') ORDER BY id DESC",
                                    (uid,)).fetchone()
@@ -437,10 +441,12 @@ class State(BaseModel):
 async def change(r: Request, id: int, b: State) -> dict[str, bool]:
     with db() as c:
         server = dict(owned(c, r.state.uid, id))
-        if b.state == "running":
-            status, detail = await health.check(server)
-            if status == "broken":
-                raise HTTPException(409, detail)
+    if b.state == "running":
+        status, detail = await health.check(server)
+        if status == "broken":
+            raise HTTPException(409, detail)
+    with db() as c:
+        owned(c, r.state.uid, id)
         c.execute("UPDATE servers SET state=?,next_bump=? WHERE id=?",
                   (b.state, now() if b.state == "running" else server["next_bump"], id))
     return {"ok": True}
@@ -519,13 +525,12 @@ class Crypto(BaseModel):
 
 @app.post("/api/billing/crypto")
 async def crypto(r: Request, b: Crypto) -> dict[str, Any]:
-    return await billing.crypto_invoice(r.state.uid, b.slots, b.asset)
+    raise HTTPException(503, "Crypto payments are unavailable until transaction verification is configured")
 
 
 @app.post("/api/billing/confirm")
 async def confirm(ref: str, txid: str = "") -> dict[str, bool]:
-    await billing.confirm_crypto(ref, txid)
-    return {"ok": True}
+    raise HTTPException(503, "Crypto payments are unavailable until transaction verification is configured")
 
 
 @app.post("/api/billing/trial")

@@ -13,11 +13,13 @@ def price(slots: int) -> int:
     return PRICES.get(slots) or round(221 * slots)
 
 
-def slots(user_id: int) -> int:
-    with db() as c:
-        row = c.execute("SELECT coalesce(sum(slots),0) FROM subscriptions WHERE user_id=? AND status IN ('active','trial')",
-                        (user_id,)).fetchone()
-        return row[0]
+def slots(user_id: int, connection=None) -> int:
+    if connection is None:
+        with db() as c:
+            return slots(user_id, c)
+    row = connection.execute("SELECT coalesce(sum(slots),0) FROM subscriptions WHERE user_id=? AND status IN ('active','trial')",
+                             (user_id,)).fetchone()
+    return row[0]
 
 
 def allow(user_id: int) -> bool:
@@ -27,6 +29,7 @@ def allow(user_id: int) -> bool:
 
 
 def checkout(user_id: int, email: str, count: int, kind: str) -> str:
+    stripe.api_key = os.getenv("STRIPE_SECRET", "")
     session = stripe.checkout.Session.create(
         mode="payment" if kind == "lifetime" else "subscription",
         customer_email=email or None,
@@ -91,14 +94,7 @@ async def crypto_invoice(user_id: int, count: int, asset: str) -> dict:
 
 
 async def confirm_crypto(ref: str, txid: str) -> None:
-    with db() as c:
-        row = c.execute("SELECT * FROM subscriptions WHERE provider_ref=? AND provider='crypto'", (ref,)).fetchone()
-        if not row:
-            raise LookupError(ref)
-        c.execute("UPDATE subscriptions SET status='active',current_period_end=? WHERE id=?", (now() + 2592000, row["id"]))
-        c.execute("INSERT INTO payments(subscription_id,provider,provider_ref,amount_cents,status,created_at,settled_at) "
-                  "VALUES(?,?,?,?,'settled',?,?)", (row["id"], "crypto", txid, row["amount_cents"], now(), now()))
-    await notify.push(row["user_id"], None, "billing", f"Crypto confirmed: {row['slots']} slot(s) active.")
+    raise RuntimeError("Crypto transaction verification is not configured")
 
 
 async def join_waitlist(email: str) -> None:

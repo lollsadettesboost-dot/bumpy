@@ -132,3 +132,7 @@ dialog label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var
   .login section>small{display:none}
   .login form{padding:22px;max-width:none}
 }
+
+button:not(.bare):not(.primary){background:var(--panel2);border:1px solid var(--line);color:var(--ink);padding:9px 12px;border-radius:9px;cursor:pointer}
+button:disabled{opacity:.5;cursor:not-allowed}
+#shade:not([hidden]){position:fixed;inset:0;background:#000a;border:0;z-index:29}

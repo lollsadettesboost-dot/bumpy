@@ -1,10 +1,9 @@
 import logging, os
-from cryptography.exceptions import InvalidSignature
-from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
 from .db import db
+from .reminders.bot import valid as valid_signature
 
 router = APIRouter()
 API = "https://discord.com/api/v10"
@@ -12,21 +11,18 @@ API = "https://discord.com/api/v10"
 COMMANDS = [
     {"name": "status", "description": "Show the bump schedule for this server", "type": 1},
     {"name": "health", "description": "Run an account and permission check", "type": 1},
+    {"name": "reminders", "description": "Show your Bumpy reminders", "type": 1},
 ]
 
 
 def valid(sig: str, ts: str, body: bytes) -> bool:
-    key = os.getenv("BOT_PUBLIC_KEY", "")
-    if not key:
-        return True
-    try:
-        Ed25519PublicKey.from_public_bytes(bytes.fromhex(key)).verify(bytes.fromhex(sig), ts.encode() + body)
-        return True
-    except (InvalidSignature, ValueError):
-        return False
+    return valid_signature(sig, ts, body)
 
 
 async def interaction(body: dict) -> dict:
+    if body.get("data", {}).get("name") == "reminders":
+        from .reminders import bot as reminder_bot
+        return await reminder_bot.interaction({**body, "data": {"name": "status"}})
     guild = body.get("guild_id")
     with db() as c:
         server = c.execute("SELECT * FROM servers WHERE guild_id=?", (guild,)).fetchone()

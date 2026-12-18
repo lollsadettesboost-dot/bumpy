@@ -24,16 +24,16 @@
 {% elif view=='billing' %}
 <p>Uno slot è un bot su un server.</p>
 <section><h2>I tuoi slot</h2>{{count}} di {{slots}} in uso{% if sub %} · {{sub.status}}{% endif %}</section>
-<section><h2>Scegli un piano</h2><p>Mensile, lifetime o crypto. Il setup parte da solo dopo il pagamento.</p>
+<section><h2>Scegli un piano</h2><p>Mensile o lifetime. I pagamenti crypto sono temporaneamente non disponibili.</p>
 {% for n, p in [(1,'$4.88'),(3,'$7.99'),(6,'$14.49'),(12,'$26.49'),(24,'$47.99'),(48,'$89.99'),(100,'$174.99')] %}
 {% call line(n|string+(' slot' if n==1 else ' slots'), p+'/mese') %}<button data-buy="{{n}}">Acquista</button>{% endcall %}
 {% endfor %}
 {% call line('Lifetime','$69.99 una volta · uno slot') %}<button data-buy="1" data-kind="lifetime">Acquista</button>{% endcall %}
 </section>
-<section><h2>Crypto</h2><p>Paga in BTC, SOL, LTC o USDT. Invia l'importo esatto con il riferimento.</p>
+<section><h2>Crypto</h2><p>Pagamenti crypto temporaneamente non disponibili: verifica della transazione non configurata.</p>
 {% for n in [3,6,12] %}{% call line(n|string+' slots','') %}
-<button data-crypto="btc" data-n="{{n}}">BTC</button><button data-crypto="sol" data-n="{{n}}">SOL</button>
-<button data-crypto="ltc" data-n="{{n}}">LTC</button><button data-crypto="usdt" data-n="{{n}}">USDT</button>{% endcall %}
+<button data-crypto="btc" data-n="{{n}}" disabled title="Crypto payments unavailable">BTC</button><button data-crypto="sol" data-n="{{n}}" disabled title="Crypto payments unavailable">SOL</button>
+<button data-crypto="ltc" data-n="{{n}}" disabled title="Crypto payments unavailable">LTC</button><button data-crypto="usdt" data-n="{{n}}" disabled title="Crypto payments unavailable">USDT</button>{% endcall %}
 {% endfor %}
 </section>
 <section><h2>Storico</h2>{% for h in history %}<div class="line">{{h.kind}} · {{h.slots}} slot · {{h.status}}</div>{% else %}Nessun pagamento.{% endfor %}</section>

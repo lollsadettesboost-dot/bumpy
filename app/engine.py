@@ -147,9 +147,7 @@ class Runner:
         self.thread.start()
 
     def _boot(self) -> None:
-        loop = asyncio.new_event_loop()
-        asyncio.set_event_loop(loop)
-        loop.run_until_complete(self._main())
+        asyncio.run(self._main())
 
     async def _sync(self) -> None:
         with db() as c:

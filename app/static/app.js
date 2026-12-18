@@ -12,6 +12,44 @@
     if (!res.ok) throw new Error(data.detail || `Errore ${res.status}`);
     return data;
   }
+  const login = document.getElementById('login');
+  if (login) {
+    let registering = false;
+    const password = login.elements.password;
+    const submit = login.querySelector('.primary');
+    const message = login.querySelector('[role=alert]');
+    document.getElementById('switch')?.addEventListener('click', (event) => {
+      registering = !registering;
+      login.querySelector('h2').textContent = registering ? 'Create local account' : 'Welcome back';
+      submit.textContent = registering ? 'Create account' : 'Sign in to dashboard →';
+      event.currentTarget.textContent = registering ? 'Back to sign in' : 'Create local account';
+      password.autocomplete = registering ? 'new-password' : 'current-password';
+      message.textContent = '';
+    });
+    document.getElementById('show')?.addEventListener('click', (event) => {
+      password.type = password.type === 'password' ? 'text' : 'password';
+      event.currentTarget.textContent = password.type === 'password' ? 'Show password' : 'Hide password';
+    });
+    ['keydown', 'keyup'].forEach(type => password.addEventListener(type, event => {
+      const caps = document.getElementById('caps');
+      if (caps) caps.hidden = !event.getModifierState('CapsLock');
+    }));
+    login.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (submit.disabled) return;
+      submit.disabled = true;
+      message.textContent = '';
+      try {
+        await api(registering ? '/register' : '/login', {
+          username: login.elements.username.value, password: password.value,
+        });
+        location.assign('/dashboard');
+      } catch (error) {
+        message.textContent = error.message || 'Sign in failed';
+        submit.disabled = false;
+      }
+    });
+  }
   const when = (ts) => {
     if (!ts) return '—';
     const d = Math.round((ts - Date.now() / 1000) / 60);
@@ -168,6 +206,22 @@
   document.getElementById('cancel')?.addEventListener('click', () => dlg?.close());
   document.getElementById('logout')?.addEventListener('click', async () => {
     await api('/api/logout', {}); location.href = '/login';
+  });
+  const menu = document.getElementById('menu');
+  const rail = document.getElementById('rail');
+  const shade = document.getElementById('shade');
+  function setMenu(open) {
+    if (!menu || !rail || !shade) return;
+    rail.classList.toggle('open', open);
+    menu.setAttribute('aria-expanded', String(open));
+    shade.hidden = !open;
+  }
+  menu?.addEventListener('click', () => setMenu(menu.getAttribute('aria-expanded') !== 'true'));
+  shade?.addEventListener('click', () => { setMenu(false); menu?.focus(); });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && menu?.getAttribute('aria-expanded') === 'true') {
+      setMenu(false); menu.focus();
+    }
   });
   document.getElementById('refresh')?.addEventListener('click', load);
   document.getElementById('search')?.addEventListener('input', draw);
