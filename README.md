@@ -4,6 +4,8 @@ Hosted Discord auto-bumper. Accounts join through a bot-created invite, get chan
 
 No Discord commands are needed from you, and no computer has to stay open. Accounts are Discord user tokens, encrypted at rest with `TOKEN_KEY`. The Bumpy bot creates the bump channel, grants access, mints the invite and re-invites accounts that get removed.
 
+See [repository structure and known gaps](docs/STRUCTURE.md) before running the application.
+
 ## Requirements
 
 - Python 3.12 (local) or Docker with Compose (deploy)
