@@ -4,3 +4,7 @@ __pycache__/
 .env
 /data/*
 !/data/.gitkeep
+
+*.db
+*.db-wal
+*.db-shm

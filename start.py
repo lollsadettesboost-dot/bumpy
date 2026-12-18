@@ -1,4 +1,4 @@
-"""Start a local Shift workspace with Python 3.12, using only the standard library."""
+"""Avvia un workspace Bumpy locale con Python 3.12, usando solo la libreria standard."""
 
 import hashlib
 import os
@@ -20,7 +20,7 @@ def main() -> None:
     if not python.exists():
         print("Creazione ambiente locale…", flush=True)
         venv.create(env, with_pip=True)
-    marker = env / ".shift-requirements"
+    marker = env / ".bumpy-requirements"
     checksum = hashlib.sha256(Path("requirements.txt").read_bytes()).hexdigest()
     if not marker.exists() or marker.read_text() != checksum:
         result = subprocess.run(
@@ -33,12 +33,17 @@ def main() -> None:
         marker.write_text(checksum)
     if not Path(".env").exists():
         shutil.copyfile(".env.example", ".env")
+        print(
+            "Creato .env: imposta TOKEN_KEY prima di salvare account.\n"
+            "  python3 -c \"from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())\"",
+            flush=True,
+        )
     try:
-        port_number = int(os.getenv("SHIFT_PORT", "8080"))
+        port_number = int(os.getenv("BUMPY_PORT", "8080"))
     except ValueError:
-        raise SystemExit("SHIFT_PORT deve essere un numero di porta valido.") from None
+        raise SystemExit("BUMPY_PORT deve essere un numero di porta valido.") from None
     if not 1 <= port_number <= 65535:
-        raise SystemExit("SHIFT_PORT deve essere compreso tra 1 e 65535.")
+        raise SystemExit("BUMPY_PORT deve essere compreso tra 1 e 65535.")
     port = str(port_number)
     print(
         f"Apri http://localhost:{port}/login quando il server è avviato. Ctrl+C per uscire.",

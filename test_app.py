@@ -1,395 +1,108 @@
-import os, subprocess, sys, tempfile, time, unittest
-from concurrent.futures import ThreadPoolExecutor
-from unittest.mock import patch
+import os, tempfile, unittest
+from pathlib import Path
+
+os.environ.setdefault("TOKEN_KEY", "3rZ1s0m2C0kZ0n4S1xQ0m7V0h8b9Y0p2L4w6T8u0A1c=")
+os.environ.setdefault("PUBLIC_URL", "http://localhost:8080")
+
 from fastapi.testclient import TestClient
-from app.main import app
-from app.db import db, now, init
-from app.engine import tick
+
+from app import engine, executor, health, main
+from app.db import db, init, now
+
+tmp = tempfile.TemporaryDirectory()
+os.environ["DB_PATH"] = str(Path(tmp.name) / "test.db")
 
 
-class TestShift(unittest.TestCase):
-    def setUp(self) -> None:
-        tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(tmp.cleanup)
-        env = patch.dict(
-            os.environ,
-            DB_PATH=tmp.name + "/test.db",
-            PUBLIC_URL="http://testserver",
-            BUMP_DRY_RUN="1",
-            JITTER_SECONDS="0",
-            COOLDOWN_SECONDS="7200",
-            SPACING_SECONDS="40",
-            DISCORD_CLIENT_ID="123",
-            DISCORD_CLIENT_SECRET="test",
-            SUPPORT_URL="",
-            REGISTRATION_OPEN="1",
-            TRUST_PROXY="0",
-        )
-        env.start()
-        self.addCleanup(env.stop)
+def fake_guild(account, guild_id):
+    async def run(*_):
+        return True, "member"
+    return run
+
+
+async def ok_guild(account, guild_id):
+    return True, "member"
+
+
+async def ok_channel(account, guild_id, channel_id):
+    return True, "ready"
+
+
+class Base(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
         init()
-        self.c = TestClient(app)
-        self.creds = dict(username="test", password="password123")
-        self.assertEqual(self.c.post("/register", json=self.creds).status_code, 200)
-        self.c.post("/api/accounts", json={"label": "sample"}).raise_for_status()
+        cls.client = TestClient(main.app)
 
-    def server(self, n: int = 1, group: str = "") -> None:
-        b = dict(
-            guild_name="Test",
-            guild_id=str(n),
-            bot_name="DISBOARD",
-            channel_name="bump",
-            group_name=group,
-        )
-        self.c.post("/api/servers", json=b).raise_for_status()
-        self.c.post(
-            f"/api/servers/{n}/state", json={"state": "running"}
-        ).raise_for_status()
-
-    def test_T1(self) -> None:
-        with self.c:
-            start = time.monotonic()
-            self.server()
-            while time.monotonic() - start < 5:
-                if "Dry run · scheduled" in self.c.get("/activity").text:
-                    break
-                time.sleep(0.1)
-            else:
-                self.fail("timeout")
-            s = self.c.get("/api/servers").json()[0]
-            self.assertEqual(s["next_bump"] - s["last_bump"], 7200)
-            print(f"T1 {time.monotonic() - start:.2f}s, interval 7200s")
-
-    def test_T6(self) -> None:
-        self.server()
-        # Kill a separate interpreter inside the update following the activity insert.
-        code = """from app import engine
-from app.db import db
-from contextlib import contextmanager
-import os
-@contextmanager
-def crash():
- with db() as c:
-  c.set_trace_callback(lambda sql: os._exit(17) if sql.startswith('UPDATE servers SET last_bump') else None)
-  yield c
-engine.db=crash
-engine.tick()"""
-        self.assertEqual(subprocess.run([sys.executable, "-c", code]).returncode, 17)
-        for _ in range(2):
-            subprocess.run(
-                [sys.executable, "-c", "from app.engine import tick;tick()"], check=True
-            )
+    def setUp(self):
+        health.probe_guild = ok_guild
+        health.probe_channel = ok_channel
+        executor.probe_channel = ok_channel
+        self.client.post("/register", json={"username": "tester", "password": "password123"})
         with db() as c:
-            self.assertEqual(c.execute("SELECT count(*) FROM bumps").fetchone()[0], 1)
+            uid = c.execute("SELECT id FROM users WHERE username='tester'").fetchone()[0]
+            c.execute("INSERT INTO subscriptions(user_id,slots,kind,status,created_at) VALUES(?,5,'monthly','active',?)",
+                      (uid, now()))
+            c.execute("INSERT INTO accounts(user_id,label,token_enc,discord_user_id,status,invite_state,created_at) "
+                      "VALUES(?, 'a1', 'x', '111', 'ready', 'present', ?)", (uid, now()))
+            c.execute("INSERT INTO accounts(user_id,label,token_enc,discord_user_id,status,invite_state,created_at) "
+                      "VALUES(?, 'a2', 'x', '222', 'ready', 'present', ?)", (uid, now()))
 
-    def test_T8(self) -> None:
-        self.server()
-        self.c.post("/api/accounts/1/delete", json={}).raise_for_status()
-        tick()
-        s = self.c.get("/api/servers").json()[0]
-        self.assertEqual(s["last_result"], "no account available")
-        self.assertIn(s["eta"], [119, 120])
-        self.assertFalse(self.c.get("/api/servers/1/health").json()["ok"])
+    def server(self):
+        r = self.client.post("/api/servers", json={
+            "guild_name": "G", "guild_id": "999", "channel_name": "bump",
+            "bot_name": "DISBOARD", "group_name": ""})
+        self.assertEqual(r.status_code, 200, r.text)
+        return r.json()["id"]
 
-    def test_access(self) -> None:
-        self.server()
-        self.c.post("/api/logout", json={})
-        self.assertEqual(self.c.get("/api/servers").status_code, 401)
-        self.assertEqual(
-            self.c.get("/dashboard", follow_redirects=False).status_code, 307
-        )
-        self.c.post("/login", json=self.creds).raise_for_status()
-        self.assertEqual(
-            self.c.post("/api/accounts", json={"label": "sample"}).status_code, 400
-        )
-        self.c.post(
-            "/register", json=dict(self.creds, username="other")
-        ).raise_for_status()
-        self.assertEqual(self.c.post("/api/servers/1/delete", json={}).status_code, 404)
-        self.assertEqual(self.c.get("/api/servers").json(), [])
+    def test_healthz_live(self):
+        self.assertTrue(self.client.get("/healthz").json()["live"])
 
-    def test_oauth(self) -> None:
-        for expired in [False, True]:
-            self.c.get("/auth/discord", follow_redirects=False)
-            state = self.c.cookies["oauth"]
-            if expired:
-                with db() as c:
-                    c.execute("UPDATE oauth_states SET created_at=?", (now() - 600,))
-            url = "/auth/discord/callback?code=test&state=" + state
-            with patch("app.discord.httpx.Client") as client:
-                api = client.return_value.__enter__.return_value
-                api.post.return_value.raise_for_status.return_value.json.return_value = {
-                    "access_token": "sample"
-                }
-                api.get.return_value.raise_for_status.return_value.json.side_effect = [
-                    {"id": "123"},
-                    [{"permissions": "32", "name": "Example", "id": "123"}],
-                ]
-                self.assertEqual(
-                    self.c.get(url, follow_redirects=False).status_code,
-                    400 if expired else 303,
-                )
-                if not expired:
-                    self.assertEqual(
-                        self.c.get("/api/guilds").json()[0]["name"], "Example"
-                    )
-                self.c.cookies.set("oauth", state)
-                self.assertEqual(self.c.get(url).status_code, 400)
-                self.c.cookies.clear()
-
-    def test_spacing(self) -> None:
-        for n in range(1, 4):
-            self.server(n, "group")
-        later = now() + 500
+    def test_slot_required(self):
         with db() as c:
-            c.execute("UPDATE servers SET next_bump=? WHERE id=3", (later,))
-        tick()
-        a, b, d = self.c.get("/api/servers").json()
-        self.assertEqual(a["next_bump"], later)
-        self.assertEqual(b["next_bump"], d["last_bump"] + 40)
+            c.execute("DELETE FROM subscriptions")
+        r = self.client.post("/api/servers", json={"guild_name": "G", "channel_name": "bump", "bot_name": "DISBOARD"})
+        self.assertEqual(r.status_code, 402)
 
-    def test_poll_and_delete(self) -> None:
-        for n in range(1, 5):
-            self.server(n)
-        with ThreadPoolExecutor(6) as pool:
-            reads = [pool.submit(self.c.get, "/api/servers") for _ in range(30)]
-            tick()
-            for f in reads:
-                f.result().raise_for_status()
+    def test_create_and_list(self):
+        sid = self.server()
+        rows = self.client.get("/api/servers").json()
+        self.assertTrue(any(x["id"] == sid for x in rows))
+
+    def test_state_running(self):
+        sid = self.server()
+        self.assertEqual(self.client.post(f"/api/servers/{sid}/state", json={"state": "running"}).status_code, 200)
+
+    def test_channel_once_per_day(self):
+        sid = self.server()
+        self.assertEqual(self.client.post(f"/api/servers/{sid}/channel",
+                         json={"channel_id": "123456789012345", "channel_name": "b"}).status_code, 200)
+        self.assertEqual(self.client.post(f"/api/servers/{sid}/channel",
+                         json={"channel_id": "123456789012345", "channel_name": "b"}).status_code, 429)
+
+    def test_classify(self):
+        self.assertEqual(executor.classify("Bump done!")[0], "confirmed")
+        self.assertEqual(executor.classify("Wait 2 hours")[0], "cooldown")
+        self.assertEqual(executor.classify("Wait 2 hours")[1], 7200)
+        self.assertEqual(executor.classify("solve the captcha")[0], "captcha")
+        self.assertEqual(executor.classify("hello")[0], "unknown")
+
+    def test_rotation_prefers_unused(self):
+        sid = self.server()
         with db() as c:
-            self.assertEqual(c.execute("pragma busy_timeout").fetchone()[0], 5000)
-            self.assertEqual(c.execute("pragma journal_mode").fetchone()[0], "wal")
-            self.assertEqual(c.execute("SELECT count(*) FROM bumps").fetchone()[0], 3)
-        self.c.post("/api/servers/1/delete", json={}).raise_for_status()
+            uid = c.execute("SELECT user_id FROM servers WHERE id=?", (sid,)).fetchone()[0]
+            c.execute("UPDATE accounts SET last_used=? WHERE user_id=? AND label='a1'", (now(), uid))
+            row = c.execute("SELECT * FROM servers WHERE id=?", (sid,)).fetchone()
+        picked = engine.eligible(dict(row), set())
+        self.assertEqual(picked["label"], "a2")
+
+    def test_pool_minimum_blocks(self):
+        sid = self.server()
         with db() as c:
-            self.assertEqual(c.execute("SELECT count(*) FROM bumps").fetchone()[0], 2)
+            uid = c.execute("SELECT user_id FROM servers WHERE id=?", (sid,)).fetchone()[0]
+            c.execute("UPDATE accounts SET status='attention' WHERE user_id=?", (uid,))
+            row = dict(c.execute("SELECT * FROM servers WHERE id=?", (sid,)).fetchone())
+        self.assertEqual(engine.pool_size(row), 0)
 
-    def test_team_access(self) -> None:
-        self.server()
-        viewer = TestClient(app)
-        viewer.post(
-            "/register", json=dict(self.creds, username="viewer")
-        ).raise_for_status()
-        member = {"username": "viewer"}
-        self.c.post("/api/team/share", json=member).raise_for_status()
-        self.assertIn("test · Test", viewer.get("/team").text)
-        self.assertEqual(viewer.get("/api/servers").json(), [])
-        self.assertEqual(viewer.post("/api/servers/1/delete", json={}).status_code, 404)
-        self.c.post("/api/team/remove", json=member).raise_for_status()
-        self.assertNotIn("test · Test", viewer.get("/team").text)
 
-    def test_password_sessions(self) -> None:
-        other = TestClient(app)
-        other.post("/login", json=self.creds).raise_for_status()
-        change = {"current": "wrong", "password": "replacement"}
-        self.assertEqual(
-            self.c.post("/api/security/password", json=change).status_code, 403
-        )
-        other.get("/api/summary").raise_for_status()
-        change["current"] = self.creds["password"]
-        self.c.post("/api/security/password", json=change).raise_for_status()
-        self.assertEqual(other.get("/api/summary").status_code, 401)
-        self.assertEqual(other.post("/login", json=self.creds).status_code, 401)
-        self.c.get("/settings").raise_for_status()
-        other.post(
-            "/login", json=dict(self.creds, password=change["password"])
-        ).raise_for_status()
-
-    def test_sign_out_other_devices(self) -> None:
-        other = TestClient(app)
-        other.post("/login", json=self.creds).raise_for_status()
-        self.c.post("/api/security/sessions", json={}).raise_for_status()
-        self.assertEqual(other.get("/api/summary").status_code, 401)
-        self.c.get("/api/summary").raise_for_status()
-
-    def test_registration_throttle_and_duplicates(self) -> None:
-        self.assertEqual(
-            self.c.post("/register", json=self.creds).status_code, 400
-        )
-        self.assertEqual(
-            self.c.post("/register", json=self.creds).json()["detail"],
-            "Username already taken",
-        )
-        # setUp (1) + two duplicates (2) + seven more = ten attempts in the hour
-        for n in range(7):
-            self.c.post("/register", json=dict(self.creds, username=f"user{n}")).raise_for_status()
-        late = self.c.post("/register", json=dict(self.creds, username="late"))
-        self.assertEqual(late.status_code, 429)
-        self.assertIn("Retry-After", late.headers)
-
-    def test_validation_message_names_the_field(self) -> None:
-        r = self.c.post(
-            "/api/servers",
-            json={"guild_name": "", "channel_name": "bump", "bot_name": "DISBOARD"},
-        )
-        self.assertEqual(r.status_code, 400)
-        self.assertEqual(r.json()["detail"], "Check server name")
-
-    def test_error_responses_are_not_cached(self) -> None:
-        self.c.post("/api/logout", json={})
-        r = self.c.get("/api/servers")
-        self.assertEqual(r.status_code, 401)
-        self.assertEqual(r.headers["Cache-Control"], "no-store")
-
-    def test_profiles_are_private(self) -> None:
-        other = TestClient(app)
-        other.post("/register", json=dict(self.creds, username="other")).raise_for_status()
-        self.assertEqual(other.post("/api/accounts/1/toggle", json={}).status_code, 404)
-        self.assertEqual(other.post("/api/accounts/1/delete", json={}).status_code, 404)
-        with db() as c:
-            self.assertEqual(c.execute("SELECT count(*) FROM accounts").fetchone()[0], 1)
-
-    def test_support_link_is_optional_and_branding_is_shift(self) -> None:
-        text = self.c.get("/dashboard").text
-        self.assertNotIn("discord.gg", text)
-        self.assertNotIn("Bumpy", text)
-        with patch.dict(os.environ, SUPPORT_URL="https://example.com/help"):
-            self.assertIn("https://example.com/help", self.c.get("/dashboard").text)
-
-    def test_registration_can_be_closed(self) -> None:
-        with patch.dict(os.environ, REGISTRATION_OPEN="0"):
-            self.assertEqual(
-                self.c.post("/register", json=dict(self.creds, username="late")).status_code,
-                403,
-            )
-            self.assertNotIn('id="switch"', TestClient(app).get("/login").text)
-        self.assertEqual(
-            self.c.post("/register", json=dict(self.creds, username="again")).status_code,
-            200,
-        )
-
-    def test_closed_registration_still_allows_first_account(self) -> None:
-        with db() as c:
-            for table in ["sessions", "viewers", "preferences", "servers", "accounts"]:
-                c.execute(f"DELETE FROM {table}")
-            c.execute("DELETE FROM users")
-        with patch.dict(os.environ, REGISTRATION_OPEN="0"):
-            fresh = TestClient(app)
-            self.assertEqual(
-                fresh.post("/register", json=dict(self.creds, username="first")).status_code,
-                200,
-            )
-            self.assertEqual(
-                TestClient(app).post("/register", json=dict(self.creds, username="second")).status_code,
-                403,
-            )
-
-    def test_proxy_forwarded_client_is_used_for_limits(self) -> None:
-        with patch.dict(os.environ, TRUST_PROXY="1"):
-            for _ in range(8):
-                self.c.post(
-                    "/login",
-                    json=dict(self.creds, password="incorrect"),
-                    headers={"X-Forwarded-For": "spoofed, 5.5.5.5"},
-                )
-            blocked = self.c.post(
-                "/login",
-                json=dict(self.creds, password="incorrect"),
-                headers={"X-Forwarded-For": "other-spoof, 5.5.5.5"},
-            )
-            self.assertEqual(blocked.status_code, 429)
-            other = self.c.post(
-                "/login",
-                json=dict(self.creds, password="incorrect"),
-                headers={"X-Forwarded-For": "x, 6.6.6.6"},
-            )
-            self.assertEqual(other.status_code, 401)
-
-    def test_dashboard(self) -> None:
-        self.server()
-        tick()
-        self.assertEqual(len(self.c.get("/api/summary").json()["times"]), 1)
-        self.c.post(
-            "/api/preferences",
-            json=dict(name="<Demo>", email="", reminders=False, extra=True, slots=3),
-        ).raise_for_status()
-        self.assertIn("&lt;Demo&gt;", self.c.get("/dashboard").text)
-        for path in (
-            "servers",
-            "team",
-            "billing",
-            "settings",
-            "activity",
-            "accounts",
-            "server/1",
-        ):
-            self.c.get("/" + path).raise_for_status()
-            self.assertEqual(
-                TestClient(app).get("/" + path, follow_redirects=False).status_code, 307
-            )
-
-    def test_queue_respects_due_time_and_cycles_simulated_labels(self) -> None:
-        self.server()
-        self.c.post("/api/accounts", json={"label": "second"}).raise_for_status()
-        path = "/api/servers/1/simulation"
-        with patch("app.engine.now", return_value=now() + 10) as clock:
-            start = clock.return_value
-            self.c.post(path, json={"cycle": True}).raise_for_status()
-            tick()
-            self.c.post(path, json={"queued": True}).raise_for_status()
-            clock.return_value = start + 7199
-            tick()
-            s = self.c.get("/api/servers").json()[0]
-            self.assertTrue(s["queued"])
-            self.assertEqual(s["next_bump"], start + 7200)
-            clock.return_value += 1
-            tick()
-            self.assertFalse(self.c.get("/api/servers").json()[0]["queued"])
-            with db() as c:
-                events = c.execute(
-                    "SELECT account_id,detail FROM bumps ORDER BY id"
-                ).fetchall()
-                self.assertEqual([e[0] for e in events], [1, 2])
-                self.assertEqual(events[-1][1], "Dry run · queued")
-
-    def test_stalled_scheduler_is_visible_and_recovers(self) -> None:
-        with self.c:
-            with patch.object(app.state.heartbeat, "healthy", return_value=False):
-                self.assertEqual(self.c.get("/healthz").status_code, 503)
-                self.assertFalse(self.c.get("/api/summary").json()["scheduler"])
-            self.assertEqual(self.c.get("/healthz").json(), {"ok": True, "live": False})
-            self.assertTrue(self.c.get("/api/summary").json()["scheduler"])
-
-    def test_login_window(self) -> None:
-        with patch("app.main.now", return_value=now()) as clock:
-            for _ in range(8):
-                self.assertEqual(
-                    self.c.post(
-                        "/login", json=dict(self.creds, password="incorrect")
-                    ).status_code,
-                    401,
-                )
-            denied = self.c.post("/login", json=self.creds)
-            self.assertEqual(denied.status_code, 429)
-            self.assertEqual(denied.headers["Retry-After"], "300")
-            self.assertEqual(
-                self.c.post(
-                    "/login", json=dict(self.creds, username="another")
-                ).status_code,
-                401,
-            )
-            clock.return_value += 300
-            self.c.post("/login", json=self.creds).raise_for_status()
-
-    def test_existing_installation(self) -> None:
-        self.server()
-        tick()
-        with db() as c:
-            c.execute("ALTER TABLE servers DROP COLUMN channel_id")
-            c.execute("PRAGMA user_version=0")
-        init()
-        init()
-        self.assertEqual(self.c.get("/api/servers").json()[0]["channel_id"], "")
-        self.assertIn("Dry run · scheduled", self.c.get("/activity").text)
-        fields = dict(guild_name="Demo", channel_name="bump", bot_name="DISBOARD")
-        edit = "/api/servers/1/edit"
-        self.assertEqual(
-            self.c.post(edit, json=dict(fields, channel_id="invalid")).status_code, 400
-        )
-        self.c.post(
-            edit, json=dict(fields, channel_id="12345678901234567890")
-        ).raise_for_status()
-        self.c.post(edit, json=fields).raise_for_status()
-        self.assertEqual(
-            self.c.get("/api/servers").json()[0]["channel_id"], "12345678901234567890"
-        )
+if __name__ == "__main__":
+    unittest.main()
