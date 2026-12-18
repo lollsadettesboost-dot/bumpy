@@ -3,6 +3,8 @@
 
 Self-hosted schedule simulator for Discord communities. No Discord commands, membership changes, or messages are sent. Use a private network or restrict ingress to operators: registration is open. Local login allows eight attempts per client address and username in five minutes, including successful attempts. Set FORWARDED_ALLOW_IPS only to trusted proxy addresses, otherwise clients behind Caddy share the same address. The healthy /healthz response includes live: false. Channel ID is optional simulation metadata.
 
+> **Repository status:** The current uploads are incomplete and combine incompatible versions. See [structure and known gaps](docs/STRUCTURE.md) before using the setup instructions below.
+
 ## Local
 
 From this directory with Python 3.12:
@@ -38,4 +40,4 @@ Deploy with the Dockerfile and one replica. Mount a persistent writable volume a
 
 ## Verification
 
-Run `.venv/bin/python -m unittest -v`. See [QA](QA.md) for coverage and [decisions](DECISIONS.md) for scope.
+Run `.venv/bin/python -m unittest -v`. See [QA](docs/QA.md) for coverage and [decisions](docs/DECISIONS.md) for scope.
