@@ -65,7 +65,7 @@ article>[role=alert]:not(:empty){position:sticky;top:70px;background:#321f29;pad
 .pair{display:grid;gap:16px}
 #graph{display:flex;gap:5px;margin-top:32px}
 #graph>div{flex:1;display:flex;align-items:center;justify-content:flex-end;flex-direction:column;font-size:12px}
-#graph i{width:42%;max-width:55px;background:#c8afff;border-radius:6px 6px 0 0;margin-top:5px}
+#graph meter{width:90%;height:14px;accent-color:#c8afff;margin-top:5px}
 #graph small{width:100%;text-align:center;border-top:1px solid #40374e;padding-top:8px;font-size:12px}
 .row>a{font-size:13px;color:#b7bafe;font-weight:650}
 #queue:not(:empty){margin-top:20px}
@@ -307,3 +307,12 @@ footer{font-size:12px;flex-wrap:wrap}footer span{color:inherit}
 }
 button[data-busy],form[data-busy] button{cursor:progress;opacity:.7}
 html{scroll-padding-block:80px 100px}
+
+.reminder-page main{margin:0}
+.reminder-page header{justify-content:space-between}
+.reminder-page article{max-width:980px}
+.reminder-page form label{display:block;max-width:420px}
+.reminder-page form{margin-bottom:14px}
+.reminder-page .reminder-row{display:flex;gap:14px;justify-content:space-between;align-items:center;flex-wrap:wrap;padding:14px 0;border-bottom:1px solid var(--edge)}
+.reminder-page .actions{flex-wrap:wrap;justify-content:flex-start}
+.reminder-page section>a{display:inline-block;margin-top:12px}

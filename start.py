@@ -33,11 +33,7 @@ def main() -> None:
         marker.write_text(checksum)
     if not Path(".env").exists():
         shutil.copyfile(".env.example", ".env")
-        print(
-            "Creato .env: imposta TOKEN_KEY prima di salvare account.\n"
-            "  python3 -c \"from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())\"",
-            flush=True,
-        )
+        print("Creato .env. Configura Discord per abilitare accesso e promemoria.", flush=True)
     try:
         port_number = int(os.getenv("BUMPY_PORT", "8080"))
     except ValueError:

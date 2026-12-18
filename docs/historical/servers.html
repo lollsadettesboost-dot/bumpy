@@ -4,10 +4,10 @@
 {% if view=='dashboard' %}
 <div class="welcome"><div><h1>Welcome back, {{name}}</h1><p>Your server activity at a glance.</p></div><button id="refresh">Refresh</button></div>
 <div class="stats">
-{% for title,key,link,note in [('Running','running','servers?filter=Running','View running setups'),('Confirmed / 24h','confirmed','activity',''),('In progress','pending','servers?filter=Pending','Setup and retries'),('Paused','paused','servers?filter=Paused','Review paused setups')] %}
+{% for title,key,link,note in [('Running','running','servers?filter=Running','View running setups'),('Simulated / 24h','confirmed','activity',''),('In progress','pending','servers?filter=Pending','Setup and retries'),('Paused','paused','servers?filter=Paused','Review paused setups')] %}
 <a class="panel" href="/{{link}}">{{title}}<i>↗</i><strong id="{{key}}">0</strong><small>{{note}}</small></a>
 {% endfor %}</div>
-<div class="pair"><section><strong id="sum"></strong><h2>Confirmed bumps</h2><small>7 days including today</small><div id="graph"></div></section>
+<div class="pair"><section><strong id="sum"></strong><h2>Simulated bumps</h2><small>7 days including today</small><div id="graph"></div></section>
 <section><div class="row"><h2>Up next</h2><a href="/servers">View servers →</a></div><div id="queue"></div></section></div>
 {% else %}
 <h1>Servers</h1><p>Manage schedules, account rotation, and server activity.</p>
