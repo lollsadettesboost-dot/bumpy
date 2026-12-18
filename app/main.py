@@ -200,7 +200,7 @@ def callback(request: Request, state: str = "", code: str = "") -> Response:
 
 def public(request: Request, name: str, ctx: dict | None = None) -> Response:
     base = dict(request=request, bumps=read_counter("bumps_total"), support_url=os.getenv("SUPPORT_URL", ""),
-                plans={1: "$4.88", 3: "$7.99", 6: "$14.49", 12: "$26.49"})
+                plans={n: f"${billing.price(n) / 100:.2f}" for n in (1, 3, 6, 12)}, prices=billing.PRICES)
     base.update(ctx or {})
     return templates.TemplateResponse(request=request, name=name, context=base)
 

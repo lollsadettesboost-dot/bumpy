@@ -1,45 +1,59 @@
-const feed = document.getElementById('feed');
-const beats = [
-  ['Account 1', 'used /bump', 'DISBOARD · APP · 4:00 PM', true],
-  ['DISBOARD', 'is responding…', 'DISBOARD · APP · 4:00 PM', false],
-  ['DISBOARD', 'Bump done! 👍', 'DISBOARD · APP · 4:00 PM', true],
-  ['DISBOARD', 'Check it out on DISBOARD.', 'DISBOARD · APP · 4:00 PM', true],
-];
-let i = 0;
-function beat() {
-  feed.replaceChildren();
-  const [who, text, meta, ok] = beats[i % beats.length];
-  const row = document.createElement('div');
-  row.className = 'msg';
-  row.innerHTML = '<img src="/static/brands/disboard.png" alt=""><div><div class="who">' + meta + '</div><div class="body"><b>' + who + '</b> ' + text + '</div></div>';
-  feed.appendChild(row);
-  i++;
-}
-beat(); setInterval(beat, 2000);
-const clock = document.getElementById('clock');
-const tick = () => clock.textContent = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-tick(); setInterval(tick, 20000);
-setInterval(async () => {
-  try { const d = await (await fetch('/api/live')).json();
-    document.getElementById('live').textContent = d.bumps.toLocaleString(); } catch {}
-}, 15000);
-const n = document.getElementById('n');
-const price = (s) => s <= 1 ? 488 : s === 3 ? 799 : s === 6 ? 1449 : s === 12 ? 2649 : Math.round(221 * s);
-function quote() {
-  const s = Math.max(7, Math.min(100, +n.value || 12));
-  const cents = price(s);
-  document.getElementById('tot').textContent = '$' + (cents / 100).toFixed(2) + ' / month';
-  document.getElementById('per').textContent = '$' + (cents / 100 / s).toFixed(2) + ' per slot · Card or PayPal';
-  document.getElementById('go').textContent = 'Choose ' + s + ' slots';
-  document.getElementById('go').href = '/purchase?plan=' + s;
-}
-n.oninput = quote; quote();
-document.getElementById('preview').onsubmit = async (e) => {
-  e.preventDefault();
-  const out = document.getElementById('prevOut');
+'use strict';
+const menu = document.querySelector('.nav-toggle');
+const links = document.getElementById('site-links');
+menu?.addEventListener('click', () => {
+  const open = menu.getAttribute('aria-expanded') !== 'true';
+  menu.setAttribute('aria-expanded', String(open));
+  links?.classList.toggle('open', open);
+});
+links?.addEventListener('click', event => {
+  if (event.target.closest('a')) {
+    links.classList.remove('open');
+    menu?.setAttribute('aria-expanded', 'false');
+  }
+});
+document.getElementById('preview')?.addEventListener('submit', async event => {
+  event.preventDefault();
+  const form = event.currentTarget, out = document.getElementById('prevOut');
+  const button = form.querySelector('button');
+  button.disabled = true;
+  out.textContent = 'Looking up your server…';
   try {
-    const r = await fetch('/api/preview', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ invite: e.target.invite.value }) });
-    const d = await r.json();
-    out.textContent = r.ok ? 'Found ' + d.guild_name + ' · ' + d.members + ' members' : d.detail;
-  } catch { out.textContent = 'Errore di rete'; }
-};
+    const response = await fetch('/api/preview', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({invite: form.elements.invite.value.trim()})
+    });
+    const data = await response.json();
+    if (response.status === 401) {
+      out.textContent = 'Sign in to preview your server. ';
+      const link = document.createElement('a'); link.href = '/login'; link.textContent = 'Sign in'; out.append(link);
+    } else if (!response.ok) {
+      out.textContent = typeof data.detail === 'string' ? data.detail : 'Could not preview this invite.';
+    } else {
+      out.textContent = `Found ${data.guild_name} · ${data.members} members`;
+    }
+  } catch {
+    out.textContent = 'Could not reach the server. Try again.';
+  } finally { button.disabled = false; }
+});
+const quote = document.getElementById('slot-quote');
+if (quote) {
+  const prices = JSON.parse(quote.dataset.prices);
+  const input = document.getElementById('slot-count');
+  const output = document.getElementById('slot-price');
+  const link = document.getElementById('slot-link');
+  function updateQuote() {
+    const count = input.valueAsNumber;
+    if (!Number.isInteger(count) || count < 1 || count > 100) {
+      output.textContent = 'Enter a whole number from 1 to 100.';
+      link.removeAttribute('href');
+      return;
+    }
+    const cents = prices[String(count)] || 221 * count;
+    output.textContent = `$${(cents / 100).toFixed(2)} / month`;
+    link.href = `/purchase?plan=${count}`;
+    link.textContent = `Choose ${count} ${count === 1 ? 'slot' : 'slots'}`;
+  }
+  input.addEventListener('input', updateQuote);
+  updateQuote();
+}

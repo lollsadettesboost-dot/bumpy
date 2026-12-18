@@ -1,0 +1,2 @@
+"use strict";(this.webpackChunkdiscord_app=this.webpackChunkdiscord_app||[]).push([[748883],{807902(e,a,p){p.r(a);let s=JSON.parse('{"WP1h68":["Your friend ",[1,"name"]," on Steam"]}');p.d(a,{},{default:s})}}]);
+//# sourceMappingURL=85a5491d6f3a965d.js.map

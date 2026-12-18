@@ -18,7 +18,14 @@
 - `app/reminders/`: separate reminder application, worker, OAuth session and SQLite database.
 - `app/templates/`, `app/static/`: main templates, shared assets and reminder assets.
 - `tests/`: tests for reminders and the integration boundary. `test_app.py` covers the main application.
-- `docs/live/`, `docs/historical/`: material retained from earlier snapshots.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:a876d4a1c07d1fbfd5d34d1bc50d8ec6243f5c1245c183e428ed35f6e00224fa -->
+
+- `site/source/`: extracted website capture for adaptation; not served by the application.
+- `docs/live/`, `docs/historical/`: notes and tests retained from earlier snapshots.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 Crypto payments are disabled until transaction verification is implemented. Both applications use separate databases and require separate OAuth callbacks; see [README](../README.md).
 

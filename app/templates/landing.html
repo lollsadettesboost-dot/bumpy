@@ -1,138 +1,21 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/><meta content="dark" name="color-scheme"/><meta content="#111216" name="theme-color"/>
 <title>DISBOARD Auto Bumper &amp; Discord Auto Bump Bot | Bumpy</title>
-<meta name="description" content="Schedule Discord bumps and track confirmations across all your servers in one dashboard.">
-<meta property="og:title" content="The Most Advanced Auto Bumper"><meta property="og:description" content="Schedule Discord bumps and track confirmations across all your servers in one dashboard."><meta property="og:image" content="/static/ghost.png">
-<link rel="icon" href="/static/ghost.png"><link rel="stylesheet" href="/static/marketing.css"></head>
-<body class="mk">
-<div class="nav"><div class="wrap"><a class="logo" href="/"><img src="/static/ghost.png" alt="">bumpy<b>.</b></a>
-<nav><a href="/features">Features</a><a href="/faq">FAQ</a><a href="/purchase">Pricing</a></nav><a class="btn sm" href="/reminders/">Promemoria</a><a class="btn sm" href="/dashboard">Log in</a></div></div>
-
-<section class="hero"><div class="wrap">
-<p class="eyebrow">24/7 for Discord Servers</p>
-<h1>The Most <em>Advanced</em><br>Auto Bumper.</h1>
-<p class="lead">Schedule Discord bumps and track confirmations across all your servers in one dashboard.</p>
-<div class="actions"><a class="btn" href="/purchase?trial=1">Join trial waitlist</a><a class="btn ghost" href="#pricing">Plans from $4.88/mo</a></div>
-<p class="note">Trial spots are full. Get an email when one opens.</p>
-<div class="counter"><b id="live">{{ '{:,}'.format(bumps) }}</b><span class="lbl">LIVE estimated bumps since launch</span></div>
-<p class="clock">24/7 &nbsp;·&nbsp; Demo time <span id="clock">5:21 PM</span></p>
-<div class="demo">
-<div class="top"><img src="/static/server.webp" alt=""><div><strong>Moonlight Café</strong><small>#bump · DISBOARD</small></div><span class="badge">Running</span></div>
-<div class="row"><div>Next bump<b>in 39m</b></div><div>Last bump<b>1h21m ago</b></div><div>Next up · Account 2<b>bump</b></div></div>
-<div class="activity"><img src="/static/brands/disboard.png" alt=""><span>Discord activity</span></div>
-<div class="feed" id="feed"></div>
-<p class="demoNote">Demo · 2 hours in 8 seconds</p>
-</div>
-</div></section>
-
-<div class="strip"><div class="wrap"><span>Works with</span>
-<img src="/static/brands/disboard.png" alt="DISBOARD"><b>DISBOARD</b>
-<img src="/static/brands/discadia.png" alt="discadia"><b>discadia</b>
-<img src="/static/brands/onebump.png" alt="OneBump"><b>OneBump</b>
-<span>Custom commands</span></div></div>
-
-<section class="sec"><div class="wrap">
-<p class="eyebrow">Connect your server</p><h2>Three steps. Then it runs.</h2>
-<div class="steps">
-<div class="step"><i>1</i><h3>Choose a listing bot</h3><p>Paste your server invite, then pick the bot you use.</p></div>
-<div class="step"><i>2</i><h3>Add Bumpy to Discord</h3><p>Authorize the bot and choose your bump channel.</p></div>
-<div class="step"><i>3</i><h3>Check the schedule</h3><p>Your dashboard shows the next bump and flags missing permissions.</p></div>
-</div>
-<h3 class="mt">Preview your server</h3><p>Sign in to preview your server.</p>
-<form class="prev" id="preview"><input name="invite" placeholder="discord.gg/your-invite" required><button class="btn">Preview</button></form>
-<p class="out" id="prevOut"></p>
-</div></section>
-
-<section class="sec"><div class="wrap">
-<div class="revHead"><div><p class="eyebrow">Customer reviews</p><h2>Community feedback</h2></div><a class="btn ghost sm" href="https://discord.gg/TsR9YDjG3w" target="_blank" rel="noopener">View on Discord ↗</a></div>
-<div class="reviews">
-{% for name, date, text, avatar in [
- ("xd","12/15/26, 12:25 PM","Excellent service! Very fast responses, professional support, and everything was handled smoothly. Highly recommended!","e0b667390d7ea749e7a739de8a1474d7"),
- ("Marƶ","11/20/26, 6:10 PM","Great job and fast service ❤️❤️","a_c3854dc58462dcfd24c134f612366584"),
- ("Abū Muʿāwiyah al-Ḥanafī","10/21/26, 2:51 AM","Definetly worth the price. The communication was good + good customer service","44eb0fcc1f16992cd15e14d1fedadefb"),
- ("Mythbloom","10/4/26, 1:25 PM","highly recommend this service, I have been using it for over a year, my servers are still getting safely bumped and the experience has been fantastic, and I wouldn’t recommend buying from any other provider","28f5c5fc802498cc224867c9d65ceb4c"),
- ("Jambo","9/29/26, 2:08 PM","Bumpy is goated. Very helpful support and can sleep well at night knowing you are in the right hands and your disboard wont get banned","96e2d6131aa9e10aec9fe049909ab299"),
- ("Antinkox","6/26/26, 4:54 AM","Absolutely fantastic! Everything was perfect from the service to the quality. Highly recommended!","2fbcefe00850fd896cdda6e8afa4c932"),
- ("Pika","6/18/26, 9:10 AM","well. it does what it is supposed to do but it isnt a single bot, i wish it was a single bot doing it. Instead i get like 3-4 bots that look like humans, but dont participate in chat","ab17c6fb63b6c651e20167ea8047b2d9"),
- ("quberto","4/18/26, 3:20 PM","so fire been growing my server a lot 🔥","a07227c101cc1d6e8839123db2714653"),
- ("blaiddyd14","4/8/26, 3:26 PM","100% working, it does auto bump and customer service is so good.","e61bfd5d820d476ce236606a5571fecf"),
- ("kevinfoodprocessormachine","2/7/26, 10:23 AM","super quick setup. 10/10, bumps very reliably","d772e14f80f24a6e1c6ed94dd97d04c8"),
- ("slashroe","12/31/25, 1:25 AM","W service got me a shit ton of members and the staff is nice","073c52a9ba478732534a1aa5653b4283"),
- ("DibakarOg [EXAM]","11/27/25, 11:52 PM","10/10 guys 100% working always 24/7 bot bump my server and also have a very good staff team to assist you always nice behaviour","f601f098da18a8130a0dfc5141b09ffd"),
- ("maxz","11/22/25, 1:35 AM","10/10 gained 30-40 members for a niche server in just a week","caf9e41a43b2f8b95a03ffc038b2274c"),
- ("danny","9/25/25, 4:20 AM","Really good work, Everything works and cheap","b970b26004dbd9c957318b4f7c15b34d"),
- ("Tototo [🐟]","11/22/26, 12:01 PM","They helped me very kindly right after I opened a ticket! I'm also really happy that I can enjoy such a convenient service at such an affordable price","9c7499648a5773c6b690e94db5e75079"),
- ("clalista","10/24/26, 1:21 AM","I agree with all the reviewers. It's worth getting.","561a9ec4b7f48d10f6743e1bbd6f841d"),
- ("rel","10/6/26, 10:01 AM","Cheap and very useful, I almost forgot I had disboard since the bots would non-stop bump the server with a slight delay to prevent termination. Server has been growing faster than ever since I bought it!","bae07d884f990025d6712e5e134e806d"),
- ("Keo","6/27/26, 7:55 AM","Honestly works right out the box, I really don't like bumping myself and bumpy automates everything for you, the staff here is friendly and react as fast as they humanly can since they are still busy. I would recommend to anyone needing an auto bumper.","6bc874082431dee35f049d5eec1a0c78"),
- ("electrum","4/19/26, 6:45 PM","awesome service, support is goated, aizy always helps with any questions","25e09d6f5baa999883efe88988b43cd6"),
- ("Siller","4/8/26, 3:26 PM","great service, works as expected","2e98e326d63cf9f3a0d00100e361d823"),
- ("MEBOYTON","2/8/26, 6:59 PM","+rep helps boost my server and helps make me some money 💰","39aeca0c58ebee00b38a08d5dad5c037"),
- ("Anton chigurh","1/15/26, 2:21 AM","9.5/10 due to because the bot is bit slowed","d018ab6c868b3242a877cda2a3ccf738"),
- ("pra","11/22/25, 2:18 AM","Always bumps on time. Definitely worth a try and cheap. Support team is very nice. 🙂","3be02543c835ef29f0f16d23e4b16a14"),
- ("Lmsk","11/8/25, 6:20 AM","W mans, good service","ad0ecf1f1b52a4eb7d10138c25f945ed"),
- ("Rachel.","9/20/25, 1:54 PM","Definitely does what it’s supposed to do. 10/10 definitely add it to your server.","c6bcbedf53b2fb31ebacb2ab5c35b606")
-] %}<div class="rev"><div class="who"><img src="https://cdn.discordapp.com/avatars/{{ ['1314449477267886113','1560411001323659313','1510595889377448109','852634410721345616','1526590630896336976','719565664234242088','548446469397544971','933396935182778388','695801999903686699','1451675921684758690','1234226617463738368','845882321382801439','985902970694684713','268103763179470849','1162310148254076969','618931978481172552','618931978481172552','1489918188362666130','734331898339524630','383928333034848276','548296342808821781','1289614854100881471','1312726436938911817','1434926696955379843','763817656318951425'][loop.index0] }}/{{ avatar }}.png?size=64" alt="" loading="lazy"><div><b>{{ name }}</b><small>{{ date }}</small></div></div><q>{{ text }}</q></div>{% endfor %}
-</div>
-<p class="synced">LIVE · Synced from Discord. Customer opinions are their own.</p>
-</div></section>
-
-<section class="sec"><div class="wrap">
-<div class="revHead"><div><p class="eyebrow">Manage your servers</p><h2>Everything in one calm dashboard</h2></div><a class="btn ghost sm" href="/features">See all features</a></div>
-<div class="steps">
-<div class="step"><h3>Smart spacing</h3><p>Group servers to stagger their schedules.</p></div>
-<div class="step"><h3>Account cycling</h3><p>Bumps rotate across accounts.</p></div>
-<div class="step"><h3>Health checks</h3><p>See which permissions need attention.</p></div>
-<div class="step"><h3>Cooldowns</h3><p>Check when each server can bump again.</p></div>
-<div class="step"><h3>Custom commands</h3><p>Use a slash command from another listing bot.</p></div>
-<div class="step"><h3>Activity history</h3><p>Review past bumps and failed attempts.</p></div>
-</div>
-</div></section>
-
-<section class="sec" id="pricing"><div class="wrap">
-<p class="eyebrow">Monthly plans</p><h2>One slot covers one bot on one server.</h2>
-<p>Split slots across servers or use several bots on one server.</p>
-<div class="plans">
-<div class="plan"><div class="n">1 slot</div><div class="p">$4.88</div><div class="u"><b>$4.88 per slot</b><br>One bot on one server</div><a class="btn ghost" href="/purchase?plan=1">Get 1 slot</a></div>
-<div class="plan pop"><span class="flag">Most popular</span><div class="n">3 slots</div><div class="p">$7.99</div><div class="u"><b>$2.66 per slot</b><br>Save 45.4% per slot</div><a class="btn" href="/purchase?plan=3">Get 3 slots</a></div>
-<div class="plan"><div class="n">6 slots</div><div class="p">$14.49</div><div class="u"><b>$2.42 per slot</b><br>Save 50.5% per slot</div><a class="btn ghost" href="/purchase?plan=6">Get 6 slots</a></div>
-</div>
-<p class="incl">Every monthly plan includes <b>Smart spacing</b> · <b>Account cycling</b> · <b>Health checks</b> · <b>Activity history</b> · <b>Discord support</b></p>
-<div class="size"><h3>Choose another size</h3><p>Choose up to 100 slots. One listing bot on one server per slot.</p>
-<div class="sizer"><input type="number" id="n" value="12" min="7" max="100"><div><b id="tot">$26.49 / month</b><small id="per">$2.21 per slot · Card or PayPal</small></div><a class="btn" id="go" href="/purchase?plan=12">Choose 12 slots</a></div>
-</div>
-<div class="cta-row">
-<div class="card2"><span class="tag2">7 DAYS</span><h3>Free trial</h3><p>Full right now · Get an email when a spot opens</p><a class="btn ghost" href="/purchase?trial=1">Trial waitlist</a></div>
-<div class="card2"><h3>Lifetime</h3><p>$69.99 once · 1 server</p><a class="btn ghost" href="https://discord.gg/7ZsnHAt8jt" target="_blank" rel="noopener">Arrange on Discord</a></div>
-<div class="card2"><h3>Bulk orders</h3><p>Over 100 slots</p><a class="btn ghost" href="https://discord.gg/7ZsnHAt8jt" target="_blank" rel="noopener">Get a bulk quote</a></div>
-</div>
-<p class="eyebrow mt">Payment methods</p>
-<div class="pay">
-<span>Crypto temporarily unavailable</span>
-<img src="/static/brands/paypal.svg" alt="PayPal"><span>PayPal</span>
-<span>Bank transfer</span><span>Credit / debit card</span>
-</div>
-<p class="fine">Prices in USD. Cancel monthly subscriptions anytime.</p>
-</div></section>
-
-<section class="sec"><div class="wrap">
-<p class="eyebrow">Common questions</p><h2>Straight answers</h2>
-<div class="faq">
-<details open><summary>Can I use two bots on the same server?</summary><p>Yes. Each bot uses one slot. For example, DISBOARD and Discadia on the same server use two slots. Paid listing services are separate.</p></details>
-<details><summary>What happens when my trial ends?</summary><p>Your trial covers one bot on one server for seven days. Bumping pauses when the trial ends. Choose a paid plan to continue or add more servers.</p></details>
-<details><summary>What if my bump channel is private?</summary><p>Give the accounts access to the channel and permission to use the command. Open Health check on the server card to confirm access.</p></details>
-</div>
-<p class="mt"><a href="/faq">Read the FAQ</a> · <a href="https://discord.gg/7ZsnHAt8jt" target="_blank" rel="noopener">Ask us on Discord ↗</a></p>
-</div></section>
-
-<div class="foot"><div class="wrap">
-<img class="ghostAnim" src="/static/ghost.png" alt="Bumpy ghost mascot">
-<p class="eyebrow">Your next community moment starts here</p>
-<h2>Set up your first bump</h2>
-<p>Review your plan before you pay.</p>
-<a class="btn" href="/purchase">Set up my server</a>
-<div class="links"><a href="/features">Features</a><a href="/faq">FAQ</a><a href="/purchase">Pricing</a><a href="/guides/disboard-auto-bump">Guides</a><a href="/dashboard">Log in</a></div>
-<small>Bumpy · automated bumping for Discord listings.</small>
-</div></div>
-
-<script defer src="/static/landing.js"></script></body></html>
+<meta content="Bumpy is a hosted DISBOARD auto bumper with smart spacing, confirmed bumps and a Discord server dashboard. From $4.88/month. Request a 7-day free trial." name="description"/>
+<meta content="index,follow,max-image-preview:large" name="robots"/><meta content="c11fcf60" name="heleket"/>
+<meta content="Bumpy — DISBOARD Auto Bumper for Discord" name="twitter:title"/><meta content="Auto bumping for DISBOARD, Discadia and compatible listing bots. Smart timing, account cycling and your dashboard." name="twitter:description"/><meta content="/static/site/ghost_6.png" name="twitter:image"/>
+<link href="/static/site/favicon_49.svg" rel="icon"/><link href="/static/site/landing_2.css" rel="stylesheet"/>
+<script defer="" src="/static/landing.js"></script><link href="/static/site/landing-adapt.css" rel="stylesheet"/></head>
+<body class="home-v2 js-motion has-mobile-cta"><a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><div class="nav-shell"><a aria-label="Bumpy home" class="logo" href="/"><span><img alt="" height="36" loading="eager" src="/static/site/ghost_6.png" width="36"/></span>bumpy<span class="logo-dot">.</span></a><nav aria-label="Main navigation" id="site-links"><a href="#how-it-works">How it works</a><a href="#pricing">Pricing</a><a href="/features">Features</a><a href="/faq">FAQ</a><a href="/reminders/">Promemoria</a></nav><div class="nav-actions"><a class="login-link" href="/dashboard">Login <svg aria-hidden="true" viewbox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"></path></svg></a><a class="button small primary" href="/purchase">View plans</a><button aria-controls="site-links" aria-expanded="false" aria-label="Toggle navigation" class="nav-toggle" type="button"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24" width="21"><path d="M3 6h18M3 12h18M3 18h18"></path></svg></button></div></div></header>
+<main id="main">
+<section class="hero wrap waitlisted"><div class="hero-copy"><div class="eyebrow"><span class="status-dot"></span> 24/7 for Discord Servers</div>
+<h1>The Most<br/>Advanced<br/><span>Auto Bumper.</span></h1>
+<p class="hero-description">Schedule Discord bumps and track confirmations across all your servers in one dashboard.</p><div class="hero-actions"><a class="button primary" href="/purchase">View plans</a><a class="text-link" href="#pricing">Plans from $4.88/mo <svg aria-hidden="true" viewbox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"></path></svg></a></div><p class="micro">Manage schedules and review your plan in the dashboard.</p></div><div class="hero-visual bumpy-illustration"><img alt="" height="150" src="/static/site/ghost_6.png" width="150"/><p>Manage your Discord servers in one place.</p><a class="button secondary" href="/dashboard">Open dashboard</a></div></section>
+<section aria-label="Bump bot compatibility" class="compatibility wrap"><p>WORKS WITH</p><div class="bot-logos"><span><img alt="" height="32" loading="eager" src="/static/site/disboard_8.png" width="32"/>DISBOARD</span><span><img alt="" height="32" loading="eager" src="/static/site/discadia_7.png" width="32"/>discadia</span><span><img alt="" height="36" loading="eager" src="/static/site/onebump_9.png" width="36"/>OneBump</span></div></section>
+<section class="section wrap setup-section" id="how-it-works"><h2>Connect your server</h2><p>Sign in, add an account, and configure a server in your dashboard.</p><div class="invite-box"><h3>Preview your server</h3><form class="invite-form" id="preview"><label for="invite">Discord server invite</label><div class="invite-row"><input id="invite" maxlength="64" name="invite" placeholder="https://discord.gg/your-invite" required=""/><button class="button primary" type="submit">Preview</button></div></form><p id="prevOut" role="status"></p><p>Sign in before previewing a server.</p></div></section>
+<section class="section wrap wyg-section" id="what-you-get"><div class="wyg-head reveal"><div><h2>Manage your servers</h2></div><a class="text-link" href="/features">See all features<svg aria-hidden="true" viewbox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"></path></svg></a></div><div class="wyg-grid reveal"><article><span class="feature-icon"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0"></path></svg></span><div><h3>Smart spacing</h3><p>Group servers to stagger their schedules.</p></div></article><article><span class="feature-icon"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M20 8a8 8 0 0 0-14-3L3 8m0-5v5h5m-4 8a8 8 0 0 0 14 3l3-3m0 5v-5h-5"></path></svg></span><div><h3>Account cycling</h3><p>Bumps rotate across accounts.</p></div></article><article><span class="feature-icon"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M12 3 4 6v6c0 5 8 9 8 9s8-4 8-9V6l-8-3m-4 9 3 3 5-6"></path></svg></span><div><h3>Health checks</h3><p>See which permissions need attention.</p></div></article><article><span class="feature-icon"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M5 3v6m0 4v8M12 3v10m0 4v4M19 3v2m0 4v12M2 9h6m1 4h6m1-8h6"></path></svg></span><div><h3>Cooldowns</h3><p>Check when each server can bump again.</p></div></article><article><span class="feature-icon"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M4 4v16h16M8 15l4-5 4 2 4-7"></path></svg></span><div><h3>Activity history</h3><p>Review past bumps and failed attempts.</p></div></article></div></section>
+<section class="section wrap" id="pricing"><h2>Monthly plans</h2><p>One slot covers one server configuration.</p><div class="pricing-grid">{% for n, p in plans.items() %}<article class="price-card"><h3>{{n}} slot{{'s' if n != 1}}</h3><p class="price">{{p}} / month</p><a class="button primary" href="/purchase?plan={{n}}">Choose plan</a></article>{% endfor %}</div><div class="invite-box" id="slot-quote" data-prices='{{ prices|tojson }}'><h3>Choose another size</h3><label for="slot-count">Number of slots</label><div class="invite-row"><input id="slot-count" type="number" min="1" max="100" value="12"><a class="button primary" id="slot-link" href="/purchase?plan=12">Choose 12 slots</a></div><p id="slot-price" aria-live="polite">{{ plans[12] }} / month</p></div><p><a href="/purchase">View plans and trial</a></p></section>
+<section class="wrap final-section reveal"><img alt="Bumpy ghost mascot" height="85" loading="eager" src="/static/site/ghost_6.png" width="85"/><h2>Set up your first bump</h2><a class="button primary" href="/purchase">Set up my server<svg aria-hidden="true" viewbox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"></path></svg></a><small>Review your plan before you pay.</small></section>
+</main><footer class="wrap site-footer"><div><a aria-label="Bumpy home" class="logo" href="/"><span><img alt="" height="36" loading="eager" src="/static/site/ghost_6.png" width="36"/></span>bumpy<span class="logo-dot">.</span></a><p>Auto bumping for Discord servers.</p></div><div><a href="#pricing">Plans</a><a href="/features">Features</a><a href="/faq">FAQ</a><a href="/guides/disboard-auto-bump">DISBOARD auto bump guide</a><a href="/guides/disboard-bump-cooldown">Bump cooldowns</a><a href="/guides/discord-bump-bots">Bump bots compared</a><a href="/dashboard">Login</a></div><p class="legal">© 2026 Bumpy. An independent Discord auto bumping service. Not affiliated with Discord, DISBOARD, Discadia, or OneBump. Platform rules and cooldowns apply. Results and uninterrupted availability are not guaranteed.</p></footer></body></html>

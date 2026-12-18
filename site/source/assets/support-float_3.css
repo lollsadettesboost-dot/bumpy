@@ -1,0 +1,50 @@
+.bumpy-support-float {
+  position: fixed;
+  right: max(20px, env(safe-area-inset-right));
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  box-sizing: border-box;
+  height: 50px;
+  padding: 0 17px 0 7px;
+  border: 1px solid #d9c9ff;
+  border-radius: 28px;
+  background: linear-gradient(115deg,#e1d4ff,#bda2f4);
+  color: #271b40;
+  font: 700 14px/1.1 system-ui,sans-serif;
+  text-decoration: none;
+  box-shadow: inset 0 1px 0 #ffffff80,0 2px 4px #0004,0 4px 20px #8261bb42;
+  transition: transform .18s ease, box-shadow .18s ease;
+}
+.bumpy-support-float svg {
+  box-sizing: content-box;
+  width: 22px;
+  height: 22px;
+  padding: 7px;
+  border-radius: 50%;
+  color: #f6f0ff;
+  background: #453064;
+}
+.bumpy-support-float::after { content: "Discord support"; }
+@media (hover:hover) {
+  .bumpy-support-float:hover { transform: translateY(-2px); color:#271b40; text-decoration:none; box-shadow:0 4px 24px #b18ae56b; }
+}
+.bumpy-support-float:focus-visible { outline: 3px solid white; outline-offset: 4px; }
+.bumpy-support-float:active { transform: scale(.98); }
+@media (max-width:800px) {
+  .bumpy-support-float {
+    width:46px; height:46px; padding:0; justify-content:center; gap:0;
+    right:calc(14px + env(safe-area-inset-right));
+    bottom:calc(14px + env(safe-area-inset-bottom));
+    box-shadow:0 3px 12px #100c1b59;
+  }
+  .bumpy-support-float svg { width:25px; height:25px; padding:0; background:transparent; color:#332345; }
+  .bumpy-support-float::after { content:none; }
+  body:has(.mobile-cta.show:not([hidden])) .bumpy-support-float { bottom:calc(92px + env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion:reduce) {
+  .bumpy-support-float { transition:none; }
+  .bumpy-support-float:hover,.bumpy-support-float:active { transform:none; }
+}

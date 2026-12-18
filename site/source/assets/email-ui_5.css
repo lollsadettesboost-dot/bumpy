@@ -1,0 +1,34 @@
+/* "Confirm your email" (dashboard and order page). */
+.em-overlay{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:16px;background:#0b0a10cc;backdrop-filter:blur(6px);animation:em-fade .25s ease both}
+body.em-open{overflow:hidden}
+.em-card{width:100%;max-width:420px;border-radius:18px;padding:28px 26px 22px;background:radial-gradient(120% 90% at 0 0,#2a2545 0,#1b1a25 60%);border:1px solid #3a3650;box-shadow:0 24px 60px #000a;color:#eeeaff;text-align:left;animation:em-in .4s cubic-bezier(.2,.9,.3,1.15) both}
+.em-card h2{margin:14px 0 6px;font-size:21px;letter-spacing:-.01em;color:#fff}
+.em-card p{margin:0;color:#c9c5da;font-size:14.5px;line-height:1.55}
+.em-badge{display:grid;place-items:center;width:46px;height:46px;border-radius:14px;background:linear-gradient(145deg,#a59dff,#7a6ff0);color:#fff;box-shadow:0 8px 20px #7a6ff066}
+.em-badge svg{width:24px;height:24px}
+.em-badge.ok{background:linear-gradient(145deg,#7fe0b0,#3fb984);box-shadow:0 8px 20px #3fb98455}
+.em-card form{margin-top:18px}
+.em-label{display:block;margin:0 0 6px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#a19cb8}
+.em-input{width:100%;padding:12px 14px;border-radius:11px;border:1px solid #45415c;background:#121119;color:#fff;font:inherit;font-size:16px;outline:none;transition:border-color .2s,box-shadow .2s}
+.em-input:focus{border-color:#8e88ff;box-shadow:0 0 0 3px #8e88ff33}
+.em-code{font-size:24px;font-weight:700;letter-spacing:.4em;text-align:center;font-variant-numeric:tabular-nums}
+.em-hint{min-height:0;margin-top:7px!important;font-size:12.5px!important;color:#8fe6bb!important}
+.em-hint:empty{display:none}
+.em-error{min-height:20px;margin-top:7px!important;font-size:13px!important;color:#ffb2bc!important}
+.em-go{display:block;width:100%;margin-top:6px;padding:13px 16px;border:0;border-radius:12px;background:linear-gradient(90deg,#9189ff,#b99dff);color:#15122a;font:inherit;font-weight:800;font-size:15px;cursor:pointer;box-shadow:0 8px 22px #8e88ff45;transition:filter .2s,transform .15s}
+.em-go:hover:not(:disabled){filter:brightness(1.06);transform:translateY(-1px)}
+.em-go:disabled{opacity:.6;cursor:progress}
+.em-small{margin-top:14px!important;font-size:13px!important;color:#a19cb8!important}
+.em-foot{margin-top:18px!important;padding-top:14px;border-top:1px solid #2f2c44;font-size:13px!important;color:#a19cb8!important}
+.em-link{background:none;border:0;padding:0;color:#bdb3ff;font:inherit;font-weight:650;cursor:pointer;text-decoration:underline}
+.em-done{text-align:center}.em-done .em-badge{margin:0 auto}
+.em-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:14px 0;padding:10px 12px;border-radius:11px;background:#8e88ff12;border:1px solid #8e88ff3d;font-size:14px;color:#d9d5ee}
+.em-line svg{width:18px;height:18px;color:#a59dff;flex:none}.em-line>span{overflow-wrap:anywhere;flex:1 1 200px;min-width:0}.em-line .em-link{margin-left:auto;flex:none}.em-code::placeholder{color:#4a4660;letter-spacing:.3em}
+.em-banner{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 18px;padding:12px 16px;border-radius:12px;background:#8e88ff12;border:1px solid #8e88ff3d}
+.em-banner strong{color:#fff}.em-banner p{margin:2px 0 0;color:#c9c5da;font-size:13.5px}
+@keyframes em-fade{from{opacity:0}to{opacity:1}}
+@keyframes em-in{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.em-overlay,.em-card{animation:none}.em-go{transition:none}}
+.check-row{display:flex;align-items:center;gap:9px;margin:12px 0;font-weight:600}.check-row input{width:18px;height:18px;accent-color:#8e88ff}
+.email-log{margin:6px 0 0 18px;padding:0;font-size:12.5px;line-height:1.6}
+.customer-emails{margin:0 0 12px;padding:10px 12px;border-radius:10px;background:#8e88ff10;border:1px solid #8e88ff33}.customer-emails p{margin:0}

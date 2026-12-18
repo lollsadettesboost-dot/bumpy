@@ -1,0 +1,2 @@
+"use strict";(this.webpackChunkdiscord_app=this.webpackChunkdiscord_app||[]).push([[995505],{347528(e,s,d){d.r(s);let{createLoader:a}=d(989324),p=a({"en-US":()=>d.e(890798).then(d.bind(d,933885))},"en-US"),{makeMessagesProxy:t}=d(989324),h=t(p);d.d(s,{},{default:h,messagesLoader:p})}}]);
+//# sourceMappingURL=a4ed60b9ba0fcd0b.js.map

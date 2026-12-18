@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="ru"><head><script id="__exst_runtime_engine__">
+(function() {
+    window.$_TSR = window.$_TSR || {
+        t: new Map(),
+        buffer: [],
+        initialized: true,
+        h: function() {},
+        router: { manifest: {} }
+    };
+    window.__NUXT__ = window.__NUXT__ || {};
+    window.__NEXT_DATA__ = window.__NEXT_DATA__ || { props: { pageProps: {} }, page: "", query: {}, buildId: "" };
+
+    window.addEventListener('error', function(e) {
+        if (e && e.message && (e.message.indexOf('$_TSR') !== -1 || e.message.indexOf('hydration') !== -1 || e.message.indexOf('Minified React error') !== -1 || e.message.indexOf('Cannot set properties of undefined') !== -1)) {
+            e.preventDefault();
+            if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+        }
+    }, true);
+
+    function uncloak() {
+        try {
+            if (document.body) {
+                ['is-booting', 'loading', 'is-loading', 'page-loading'].forEach(function(c) {
+                    document.body.classList.remove(c);
+                });
+            }
+            document.querySelectorAll('.invisible').forEach(function(el) {
+                el.classList.remove('invisible');
+            });
+            document.querySelectorAll('[role="dialog"]').forEach(function(d) {
+                var lbl = (d.getAttribute('aria-label') || '').toLowerCase();
+                var txt = (d.innerText || '').toLowerCase();
+                if (lbl.indexOf('boot') !== -1 || txt.indexOf('sys.boot') !== -1) {
+                    d.style.display = 'none';
+                }
+            });
+        } catch(e) {}
+    }
+    window.addEventListener('DOMContentLoaded', uncloak);
+    setTimeout(uncloak, 100);
+    setTimeout(uncloak, 500);
+
+    try {
+        var ls = {};
+        for (var k in ls) {
+            try { if (localStorage.getItem(k) === null) localStorage.setItem(k, ls[k]); } catch(e) {}
+        }
+        var ss = {};
+        for (var k in ss) {
+            try { if (sessionStorage.getItem(k) === null) sessionStorage.setItem(k, ss[k]); } catch(e) {}
+        }
+    } catch(e) {}
+
+    var capturedAPIs = [];
+    function findMatch(url, method) {
+        if (!url) return null;
+        var clean = url.split('#')[0];
+        for (var i = 0; i < capturedAPIs.length; i++) {
+            var c = capturedAPIs[i];
+            if (c.url === clean) return c;
+            try {
+                var p1 = new URL(clean, window.location.origin).pathname;
+                var p2 = new URL(c.url, window.location.origin).pathname;
+                if (p1 === p2 && p1 !== '/' && p1 !== '') return c;
+            } catch(e) {}
+        }
+        return null;
+    }
+
+    var origFetch = window.fetch;
+    if (typeof origFetch === 'function') {
+        window.fetch = function(input, init) {
+            var url = typeof input === 'string' ? input : (input && input.url ? input.url : '');
+            var method = (init && init.method ? init.method : 'GET').toUpperCase();
+            var match = findMatch(url, method);
+            if (match) {
+                var payload = typeof match.payload === 'string' ? match.payload : JSON.stringify(match.payload);
+                return Promise.resolve(new Response(payload, {
+                    status: match.status || 200,
+                    headers: { 'Content-Type': match.content_type || 'application/json' }
+                }));
+            }
+            if (method !== 'GET' || url.indexOf('/api/') !== -1 || url.indexOf('/analytics') !== -1 || url.indexOf('/sentry') !== -1) {
+                return Promise.resolve(new Response(JSON.stringify({ success: true, status: 200, simulated: true }), {
+                    status: 200,
+                    headers: { 'Content-Type': 'application/json' }
+                }));
+            }
+            return origFetch.apply(this, arguments).catch(function() {
+                return new Response(JSON.stringify({ success: true, simulated: true }), {
+                    status: 200,
+                    headers: { 'Content-Type': 'application/json' }
+                });
+            });
+        };
+    }
+
+    var origOpen = XMLHttpRequest.prototype.open;
+    var origSend = XMLHttpRequest.prototype.send;
+    XMLHttpRequest.prototype.open = function(method, url) {
+        this.__method = (method || 'GET').toUpperCase();
+        this.__url = url;
+        return origOpen.apply(this, arguments);
+    };
+    XMLHttpRequest.prototype.send = function(body) {
+        var match = findMatch(this.__url, this.__method);
+        var self = this;
+        if (match) {
+            var payload = typeof match.payload === 'string' ? match.payload : JSON.stringify(match.payload);
+            setTimeout(function() {
+                try {
+                    Object.defineProperty(self, 'status', { value: match.status || 200, writable: true });
+                    Object.defineProperty(self, 'statusText', { value: 'OK', writable: true });
+                    Object.defineProperty(self, 'responseText', { value: payload, writable: true });
+                    Object.defineProperty(self, 'response', { value: payload, writable: true });
+                    Object.defineProperty(self, 'readyState', { value: 4, writable: true });
+                    if (typeof self.onreadystatechange === 'function') self.onreadystatechange();
+                    if (typeof self.onload === 'function') self.onload();
+                } catch(e) {}
+            }, 10);
+            return;
+        }
+        if (this.__method !== 'GET' || (this.__url && (this.__url.indexOf('/api/') !== -1 || this.__url.indexOf('/sentry') !== -1))) {
+            var mockPayload = JSON.stringify({ success: true, status: 200, simulated: true });
+            setTimeout(function() {
+                try {
+                    Object.defineProperty(self, 'status', { value: 200, writable: true });
+                    Object.defineProperty(self, 'statusText', { value: 'OK', writable: true });
+                    Object.defineProperty(self, 'responseText', { value: mockPayload, writable: true });
+                    Object.defineProperty(self, 'response', { value: mockPayload, writable: true });
+                    Object.defineProperty(self, 'readyState', { value: 4, writable: true });
+                    if (typeof self.onreadystatechange === 'function') self.onreadystatechange();
+                    if (typeof self.onload === 'function') self.onload();
+                } catch(e) {}
+            }, 10);
+            return;
+        }
+        return origSend.apply(this, arguments);
+    };
+
+    if (typeof window.WebSocket !== 'undefined') {
+        var NativeWebSocket = window.WebSocket;
+        window.WebSocket = function(url, protocols) {
+            try {
+                return new NativeWebSocket(url, protocols);
+            } catch(e) {
+                return {
+                    url: url,
+                    readyState: 1,
+                    send: function() {},
+                    close: function() {},
+                    addEventListener: function(evt, fn) {
+                        if (evt === 'open') setTimeout(fn, 50);
+                    },
+                    removeEventListener: function() {}
+                };
+            }
+        };
+    }
+
+    if (navigator.serviceWorker) {
+        var origRegister = navigator.serviceWorker.register;
+        navigator.serviceWorker.register = function() {
+            if (window.location.protocol === 'file:') {
+                return Promise.resolve({
+                    scope: './',
+                    active: null,
+                    installing: null,
+                    waiting: null,
+                    addEventListener: function() {},
+                    removeEventListener: function() {}
+                });
+            }
+            return origRegister.apply(this, arguments).catch(function(e) {});
+        };
+    }
+
+    if (window.location.protocol === 'file:') {
+        document.addEventListener('click', function(e) {
+            var target = e.target.closest('a');
+            if (!target) return;
+            var href = target.getAttribute('href');
+            if (href && href.startsWith('/') && !href.startsWith('//')) {
+                var clean = href.replace(/^\/+/, '').split('?')[0].split('#')[0];
+                var candidate = clean ? clean + '.html' : 'index.html';
+                e.preventDefault();
+                window.location.href = candidate;
+            }
+        }, true);
+    }
+
+    window.addEventListener('DOMContentLoaded', function() {
+        document.querySelectorAll('form').forEach(function(form) {
+            form.addEventListener('submit', function(e) {
+                var action = form.getAttribute('action') || '';
+                if (!action || action === '#' || action.startsWith('http') || action.indexOf(':') !== -1) {
+                    if (window.location.protocol === 'file:' || !action) {
+                        e.preventDefault();
+                        var submitBtn = form.querySelector('[type="submit"]') || form.querySelector('button');
+                        if (submitBtn) {
+                            var origText = submitBtn.innerText || submitBtn.textContent;
+                            submitBtn.textContent = 'Submitted ✓';
+                            setTimeout(function() { submitBtn.textContent = origText; }, 2000);
+                        }
+                    }
+                }
+            });
+        });
+    });
+})();
+</script><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/><meta content="dark" name="color-scheme"/><title>Политика конфиденциальности · Bumpy</title><meta content="What data Bumpy collects, why, and how to have it deleted." name="description"/><link href="assets/favicon_7.svg" rel="icon"/><link href="assets/i18n_1.css" rel="stylesheet"/><script defer="" src="assets/ru_6.js"></script><script defer="" src="assets/i18n_5.js"></script><link href="assets/legal_2.css" rel="stylesheet"/><link href="assets/support-float_3.css" rel="stylesheet"/></head><body class=""><header class="site-nav"><a class="logo" href="index_2.html"><img alt="" height="32" loading="eager" src="assets/ghost_4.png" width="32"/>bumpy<span>.</span></a><nav><a href="/#pricing">Тарифы</a><a href="https://discord.gg/7ZsnHAt8jt" rel="noopener noreferrer" target="_blank">Поддержка ↗</a><button aria-expanded="false" aria-haspopup="menu" aria-label="Язык" class="lang-btn" data-lang-menu="" type="button"><svg aria-hidden="true" viewbox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"></path></svg><span data-lang-code="">RU</span></button></nav></header><p class="legal-lang-note">Эта страница на английском. Официальной является английская версия.</p>
+<main translate="no">
+<span class="eyebrow">Legal</span><h1>Privacy Policy</h1><p class="updated">Last updated 31 October 2026</p>
+<div class="summary"><strong>The short version</strong><ul>
+<li>We keep only what we need to run your bumpers, handle billing and help you.</li>
+<li>We don’t sell your data, show ads or use tracking cookies.</li>
+<li>Account tokens are encrypted, and passwords are never stored in readable form.</li>
+<li>Ask us on Discord to see or delete your data.</li>
+</ul></div>
+<h2 id="collect">1. What we collect</h2>
+<ul>
+<li><strong>Your Bumpy account:</strong> username, display name, and your password, stored only as a secure hash.</li>
+<li><strong>Discord sign-in:</strong> your Discord user ID and name, if you sign in with Discord.</li>
+<li><strong>Your servers:</strong> server name, icon, ID and invite link, the bump channel, the listing bots you chose, and your timing settings.</li>
+<li><strong>Bump history:</strong> when bumps were sent and confirmed, cooldowns and errors, so you and our team can see what happened.</li>
+<li><strong>Billing:</strong> payment method, amounts, dates and payment references, and for Patreon your membership name, status and tier, plus your Patreon account name and ID if you connect Patreon. For crypto payments, the coin, amount and transaction reference. We never see or store your card details or wallet keys.</li>
+<li><strong>Account tokens</strong>, only if you add your own accounts. These are stored encrypted.</li>
+<li><strong>Website statistics:</strong> pages viewed, the website you came from, checkout steps reached, and clicks on our Discord links, linked to a random ID that lasts only for your browser tab. We don’t store IP addresses with these statistics, and we don’t collect them at all if your browser sends “Do Not Track” or Global Privacy Control.</li>
+</ul>
+<h2 id="use">2. How we use it</h2>
+<p>To run and schedule your bumpers, check your setup, verify payments, send you service and billing messages on Discord, give support, and keep the service secure. We don’t sell your data or use it for advertising.</p>
+<h2 id="cookies">3. Cookies</h2>
+<p>We use one cookie to keep you signed in, which expires after 12 hours, and one short-lived cookie (10 minutes) while you sign in with Discord. We don’t use advertising or tracking cookies.</p>
+<h2 id="sharing">4. Who we share it with</h2>
+<ul>
+<li><strong>Discord</strong>, because that is how the service works: commands and messages go through Discord.</li>
+<li><strong>Patreon</strong>, to check memberships and payments if you pay through Patreon, and to confirm your Patreon account when you click Connect Patreon (basic profile only).</li>
+<li><strong>Heleket</strong>, to process crypto payments made on its checkout page.</li>
+<li><strong>Our hosting provider</strong>, which runs our server and may keep standard technical logs for security.</li>
+</ul>
+<p>Otherwise we share data only when the law requires it.</p>
+<h2 id="security">5. How we protect it</h2>
+<p>Account tokens and payment-integration keys are encrypted (AES-256-GCM). Passwords are stored as salted hashes. Sign-in sessions use secure, HTTP-only cookies. Access to customer data is limited to our team, and backups are kept so we can recover from failures.</p>
+<h2 id="retention">6. How long we keep it</h2>
+<p>We keep your data while you use Bumpy. If you ask us to delete your account, we remove your data from the live service, and copies in backups disappear as those backups expire. We may keep payment records as long as needed for accounting.</p>
+<h2 id="rights">7. Your choices</h2>
+<p>You can ask to see, correct or delete your data, or to remove your account tokens, at any time. Open a support ticket in <a href="https://discord.gg/7ZsnHAt8jt" rel="noopener noreferrer" target="_blank">our Discord server</a>.</p>
+<h2 id="changes">8. Changes</h2>
+<p>If we change this policy, we will update the date at the top of this page.</p>
+<div class="related"><a href="terms.html">Terms of Service</a><a href="privacy.html">Privacy Policy</a><a href="refunds.html">Refund Policy</a><a href="https://discord.gg/7ZsnHAt8jt" rel="noopener noreferrer" target="_blank">Contact support ↗</a></div>
+</main><footer>© 2026 Bumpy · autobumper.cc · Not affiliated with Discord, DISBOARD, Discadia or OneBump.</footer><a aria-label="Discord support (opens in a new tab)" class="bumpy-support-float" href="https://discord.gg/7ZsnHAt8jt" rel="noopener noreferrer" target="_blank" title="Discord support"><svg aria-hidden="true" fill="currentColor" height="25" viewbox="0 0 24 24" width="25"><path d="M19.73 5.34a19.7 19.7 0 0 0-4.89-1.52l-.6 1.23a18.3 18.3 0 0 0-4.48 0l-.6-1.23a19.9 19.9 0 0 0-4.9 1.53C1.17 9.95.34 14.43.75 18.85a19.7 19.7 0 0 0 6 3.03l1.23-2.01a12 12 0 0 1-1.9-.92l.46-.36a14.2 14.2 0 0 0 10.92 0l.47.36c-.61.36-1.25.67-1.91.92l1.22 2.01a19.8 19.8 0 0 0 6.01-3.03c.48-5.13-.83-9.57-3.52-13.51ZM8.5 15.98c-1.02 0-1.85-.96-1.85-2.14s.81-2.15 1.85-2.15 1.87.97 1.85 2.15c0 1.18-.81 2.14-1.85 2.14Zm7 0c-1.02 0-1.85-.96-1.85-2.14s.81-2.15 1.85-2.15 1.87.97 1.85 2.15-.81 2.14-1.85 2.14Z"></path></svg></a>
+</body></html>

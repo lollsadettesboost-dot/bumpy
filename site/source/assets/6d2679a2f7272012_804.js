@@ -1,0 +1,2 @@
+"use strict";(this.webpackChunkdiscord_app=this.webpackChunkdiscord_app||[]).push([[233594],{981441(e,a,i){i.r(a);let d=JSON.parse('{"4oRLCn":["Enable game mode"],"teihtG":["Enable game mode"],"DwBO0x":["Reduce Discord\u2019s CPU and GPU usage while a game is running."],"rea2Ar":["Enable Game Mode"],"VGcdxP":["This is temporarily off while Game Mode is active."],"QG0axY":["Game Mode"]}');i.d(a,{},{default:d})}}]);
+//# sourceMappingURL=6d2679a2f7272012.js.map

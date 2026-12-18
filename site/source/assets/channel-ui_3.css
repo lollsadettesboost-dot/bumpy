@@ -1,0 +1,50 @@
+/* Bump channel step (setup page and dashboard): radar while scanning, the detected-channel window, manual entry. */
+.ch-window{position:relative;overflow:hidden;border:1px solid #3d3a52;border-radius:16px;padding:18px 20px;margin:12px 0 4px;background:linear-gradient(160deg,#25213a,#1b1a24 60%);text-align:left;animation:ch-in .5s cubic-bezier(.2,.9,.3,1.15) both}
+.ch-window p{margin:6px 0 0;color:#c9c5da;line-height:1.55;font-size:14px}
+.ch-head{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#bdb3ff}
+.ch-spark{display:grid;place-items:center;width:24px;height:24px;border-radius:8px;background:#8e88ff26;color:#d9d3ff;font-size:13px;animation:ch-twinkle 2.4s ease-in-out infinite}
+.ch-level{margin-left:auto;padding:3px 9px;border-radius:99px;font-size:10px;letter-spacing:.06em;border:1px solid #4b4570;color:#d7d0ff;background:#ffffff08}
+.ch-high .ch-level{border-color:#387c60;color:#91f6bd;background:#153d31}
+.ch-medium .ch-level{border-color:#77613f;color:#ffe0a7;background:#3a2f1c}
+.ch-pill{display:inline-flex;align-items:center;gap:6px;margin:14px 0 2px;padding:10px 16px 10px 12px;border-radius:12px;background:#11121a;border:1px solid #4a4568;box-shadow:0 0 0 0 #8e88ff55;font-size:20px;animation:ch-pill .7s .15s cubic-bezier(.2,1.5,.4,1) both,ch-pulse 2.6s 1s ease-in-out infinite}
+.ch-hash{color:#8e88ff;font-weight:800}.ch-pill strong{color:#fff;letter-spacing:-.01em}
+.ch-why b{color:#fff}
+.ch-actions,.ch-input{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.ch-actions button,.ch-input button{border-radius:10px;padding:10px 16px;font-weight:650}
+.ch-actions .primary{box-shadow:0 8px 24px #8e88ff33}
+.ch-input input{flex:1;min-width:200px;padding:10px 12px;border-radius:10px;border:1px solid #4a4568;background:#11121a;color:#fff;font:inherit}
+.ch-input input:focus{outline:none;border-color:#8e88ff;box-shadow:0 0 0 3px #8e88ff33}
+.ch-auto{display:flex;align-items:center;gap:8px;font-size:12px!important;color:#a9a3bd!important}
+.ch-auto span[data-ch-countdown]{font-variant-numeric:tabular-nums;color:#e6e1ff;font-weight:650}
+.ch-ring{width:12px;height:12px;border-radius:50%;border:2px solid #8e88ff55;border-top-color:#8e88ff;animation:ch-spin 1.2s linear infinite;flex-shrink:0}
+.ch-others{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:12px;font-size:12px;color:#a9a3bd}
+.ch-chip{display:inline-flex;align-items:center;gap:4px;padding:6px 10px;border-radius:99px;border:1px solid #403c58;background:#ffffff08;color:#e6e1ff;font-size:13px;cursor:pointer;animation:ch-in .4s ease both}
+.ch-chip:nth-child(3){animation-delay:.06s}.ch-chip:nth-child(4){animation-delay:.12s}.ch-chip:nth-child(5){animation-delay:.18s}
+.ch-chip b{color:#8e88ff}.ch-chip small{margin-left:4px;padding:0 6px;border-radius:99px;background:#8e88ff2e;color:#d9d3ff;font-size:10px}
+.ch-chip:hover{border-color:#8e88ff;transform:translateY(-1px)}
+.ch-help{margin-top:12px;font-size:13px;color:#a9a3bd}.ch-help summary{cursor:pointer;color:#c9c2ff}.ch-help ol{margin:8px 0 0;padding-left:20px;line-height:1.7}
+.ch-shine{position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,#ffffff12 50%,transparent 65%);transform:translateX(-100%);animation:ch-shine 1.6s .35s ease both;pointer-events:none}
+.ch-busy{opacity:.7;pointer-events:none}
+.ch-accepted{animation:ch-ok .45s ease forwards}.ch-accepted .ch-pill{border-color:#80d5aa;box-shadow:0 0 0 6px #80d5aa22}
+.ch-leaving{animation:ch-out .2s ease forwards}
+.ch-shake{animation:ch-shake .35s ease}
+/* Radar while scanning. */
+.ch-scanning{display:flex;align-items:center;gap:16px}
+.ch-radar{position:relative;width:54px;height:54px;flex-shrink:0;border-radius:50%;background:radial-gradient(circle,#8e88ff22 0 30%,transparent 31%),#11121a;border:1px solid #4a4568;overflow:hidden}
+.ch-radar i{position:absolute;inset:50%;border:1px solid #8e88ff55;border-radius:50%;animation:ch-wave 2.1s ease-out infinite}
+.ch-radar i:nth-child(2){animation-delay:.7s}.ch-radar i:nth-child(3){animation-delay:1.4s}
+.ch-radar span{position:absolute;inset:0;background:conic-gradient(from 0deg,#8e88ff88,transparent 28%);border-radius:50%;animation:ch-spin 1.6s linear infinite}
+@keyframes ch-in{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes ch-pill{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:none}}
+@keyframes ch-pulse{50%{box-shadow:0 0 0 6px #8e88ff1a}}
+@keyframes ch-twinkle{50%{transform:rotate(18deg) scale(1.12)}}
+@keyframes ch-shine{to{transform:translateX(100%)}}
+@keyframes ch-spin{to{transform:rotate(360deg)}}
+@keyframes ch-wave{from{inset:50%;opacity:1}to{inset:-6%;opacity:0}}
+@keyframes ch-ok{to{border-color:#3d5a4c;background:linear-gradient(160deg,#1d3329,#1b1a24 60%)}}
+@keyframes ch-out{to{opacity:0;transform:translateY(-6px) scale(.98)}}
+@keyframes ch-shake{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
+@media(max-width:560px){.ch-window{padding:16px}.ch-pill{font-size:18px}.ch-actions button{flex:1 1 100%}.ch-level{display:none}}
+@media(prefers-reduced-motion:reduce){.ch-window,.ch-pill,.ch-spark,.ch-shine,.ch-ring,.ch-radar i,.ch-radar span,.ch-chip,.ch-accepted,.ch-leaving,.ch-shake{animation:none}.ch-shine{display:none}}
+.ch-auto{display:block}.ch-ring{display:inline-block;vertical-align:-2px;margin-right:7px}
+.ch-level{white-space:nowrap}
