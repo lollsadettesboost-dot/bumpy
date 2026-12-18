@@ -5,7 +5,14 @@
 - `app/`: Python application package.
 - `app/templates/`: templates used by the application; `variants/live/` preserves the alternative account and setup fragments from the later upload.
 - `app/static/`: styles and images served at `/static/`.
-- `tests/`: existing Python tests.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:df0ede6ed505c55e198cac43ae4ff6a534f948a7a5fece37e8517f751a0a56de -->
+
+- `test_app.py`: existing Python tests.
+- `data/`: local database directory; its contents are ignored by Git.
+
+<!-- /coderabbit-ai-generated:v1 -->
 - `docs/`: engineering decisions and historical QA notes.
 - `start.py`, `requirements.txt`, and `.env.example`: local startup and configuration files.
 
