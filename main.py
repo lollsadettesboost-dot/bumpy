@@ -1,119 +1,75 @@
-import os, json, threading, sqlite3, secrets, hashlib, logging
+import os, json, sqlite3, secrets, hashlib, logging
 from pathlib import Path
 from contextlib import asynccontextmanager
 from typing import AsyncIterator, Literal, Any
+
 from dotenv import load_dotenv
 from fastapi import FastAPI, Request, Response, HTTPException
-from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi.responses import JSONResponse, RedirectResponse, PlainTextResponse
 from fastapi.templating import Jinja2Templates
 from fastapi.staticfiles import StaticFiles
+from fastapi.exceptions import RequestValidationError
 from pydantic import BaseModel, Field, ConfigDict
-from . import discord, engine
-from .db import db, init, now
+
+from . import billing, bot, catalog, discord, engine, executor, health, metrics, provision
+from .db import db, init, now, read_counter
+from .vault import seal
 
 load_dotenv()
-logging.basicConfig(
-    format="%(asctime)s  %(message)s",
-    datefmt="%H:%M:%S",
-    level=os.getenv("LOG_LEVEL", "INFO"),
-)
+logging.basicConfig(format="%(asctime)s  %(message)s", datefmt="%H:%M:%S", level=os.getenv("LOG_LEVEL", "INFO"))
 logging.getLogger("httpx").setLevel(logging.WARNING)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-    if os.getenv("BUMP_DRY_RUN", "1") != "1":
-        raise RuntimeError("Only dry run is supported")
-    for key, minimum in [
-        ("COOLDOWN_SECONDS", 1),
-        ("JITTER_SECONDS", 0),
-        ("SPACING_SECONDS", 0),
-    ]:
-        if key in os.environ:
-            try:
-                value = int(os.environ[key])
-            except ValueError:
-                raise RuntimeError(f"{key} must be an integer") from None
-            if not minimum <= value <= 31536000:
-                raise RuntimeError(key)
     init()
-    stop = threading.Event()
-    app.state.heartbeat = engine.Heartbeat()
-    worker = threading.Thread(
-        target=engine.run, args=(stop, app.state.heartbeat), daemon=True
-    )
-    app.state.worker = worker
-    worker.start()
+    app.state.runner = engine.Runner()
+    app.state.runner.start()
+    await bot.register_commands()
     try:
         yield
     finally:
-        stop.set()
-        worker.join()
+        app.state.runner.shutdown()
 
 
 app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 APP_DIR = Path(__file__).resolve().parent
 app.mount("/static", StaticFiles(directory=APP_DIR / "static"))
 templates = Jinja2Templates(directory=APP_DIR / "templates")
+app.include_router(bot.router)
 
-
-SECURITY_HEADERS = {
-    "Cache-Control": "no-store",
-    "Referrer-Policy": "no-referrer",
-    "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'; base-uri 'none'",
-}
+SECURITY = {"Cache-Control": "no-store", "Referrer-Policy": "no-referrer",
+            "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; img-src 'self' https://cdn.discordapp.com data:"}
+GUARDED = {"/dashboard", "/accounts", "/activity", "/servers", "/billing", "/settings", "/team"}
 
 
 def secured(res: Response) -> Response:
-    res.headers.update(SECURITY_HEADERS)
+    res.headers.update(SECURITY)
     return res
 
 
 @app.middleware("http")
 async def guard(r: Request, call_next: Any) -> Response:
     p = r.url.path
-    if (
-        p.startswith("/api/")
-        or p
-        in [
-            "/dashboard",
-            "/accounts",
-            "/activity",
-            "/servers",
-            "/billing",
-            "/settings",
-            "/team",
-        ]
-        or p.startswith("/server/")
-    ):
+    if p.startswith("/api/") or p in GUARDED or p.startswith("/server/"):
         from starlette.concurrency import run_in_threadpool
-
         try:
             user = await run_in_threadpool(current, r.cookies.get("sid", ""))
         except sqlite3.Error:
             return secured(JSONResponse({"detail": "Database unavailable"}, 503))
         if not user:
-            return secured(
-                JSONResponse({"detail": "Sign in required"}, 401)
-                if p.startswith("/api/")
-                else RedirectResponse("/login")
-            )
-        r.state.uid = user[0]
-        r.state.username = user[1]
-    if r.method == "POST" and (
-        r.headers.get("content-type", "").split(";")[0] != "application/json"
-        or r.headers.get("sec-fetch-site") == "cross-site"
-    ):
+            return secured(JSONResponse({"detail": "Sign in required"}, 401) if p.startswith("/api/") else RedirectResponse("/login"))
+        r.state.uid, r.state.username = user[0], user[1]
+    if r.method == "POST" and (r.headers.get("content-type", "").split(";")[0] != "application/json"
+                               or r.headers.get("sec-fetch-site") == "cross-site"):
         return secured(JSONResponse({"detail": "Same-site JSON required"}, 415))
     return secured(await call_next(r))
 
 
-def current(sid: str) -> sqlite3.Row | None:
+def current(sid: str):
     with db() as c:
-        return c.execute(
-            "SELECT users.id,username FROM sessions JOIN users ON user_id=users.id WHERE sid=? AND sessions.created_at>?",
-            (sid, now() - 604800),
-        ).fetchone()
+        return c.execute("SELECT users.id,username FROM sessions JOIN users ON user_id=users.id "
+                         "WHERE sid=? AND sessions.created_at>?", (sid, now() - 604800)).fetchone()
 
 
 @app.exception_handler(sqlite3.Error)
@@ -124,18 +80,23 @@ async def failure(r: Request, e: sqlite3.Error) -> Response:
     return JSONResponse({"detail": "Database unavailable"}, 503)
 
 
-def scheduler_ready() -> bool:
-    worker = getattr(app.state, "worker", None)
-    return bool(worker and worker.is_alive() and app.state.heartbeat.healthy())
+def ready() -> bool:
+    runner = getattr(getattr(app, "state", None), "runner", None)
+    return bool(runner and runner.thread and runner.thread.is_alive() and runner.heartbeat.healthy())
 
 
 @app.get("/healthz")
 def healthz() -> dict[str, bool]:
-    if not scheduler_ready():
+    if not ready():
         raise HTTPException(503, "Scheduler unavailable")
     with db() as c:
         c.execute("SELECT id FROM servers LIMIT 1")
-    return {"ok": True, "live": False}
+    return {"ok": True, "live": True}
+
+
+@app.get("/metrics")
+def prom() -> PlainTextResponse:
+    return PlainTextResponse(metrics.snapshot())
 
 
 def session(uid: int, res: Response) -> Response:
@@ -143,14 +104,7 @@ def session(uid: int, res: Response) -> Response:
     with db() as c:
         c.execute("DELETE FROM sessions WHERE created_at<=?", (now() - 604800,))
         c.execute("INSERT INTO sessions VALUES(?,?,?)", (sid, uid, now()))
-    res.set_cookie(
-        "sid",
-        sid,
-        secure=discord.base().startswith("https:"),
-        httponly=True,
-        samesite="lax",
-        max_age=604800,
-    )
+    res.set_cookie("sid", sid, secure=discord.base().startswith("https:"), httponly=True, samesite="lax", max_age=604800)
     return res
 
 
@@ -159,85 +113,59 @@ class Credentials(BaseModel):
     password: str = Field(min_length=8, max_length=256)
 
 
-def digest(password: str, salt: str) -> str:
-    return (
-        salt
-        + ":"
-        + hashlib.pbkdf2_hmac(
-            "sha256", password.encode(), bytes.fromhex(salt), 120000
-        ).hex()
-    )
+def digest(pw: str, salt: str) -> str:
+    return salt + ":" + hashlib.pbkdf2_hmac("sha256", pw.encode(), bytes.fromhex(salt), 120000).hex()
 
 
-def client_of(request: Request) -> str:
-    # Behind a proxy every request shares the proxy's address. The proxy appends
-    # the real client to X-Forwarded-For, so the rightmost entry is the trusted one.
-    # Leftmost entries are client-supplied and ignored. Enable only when the app
-    # is reachable solely through that proxy.
+def client_of(r: Request) -> str:
     if os.getenv("TRUST_PROXY", "0") == "1":
-        hops = [h.strip() for h in request.headers.get("x-forwarded-for", "").split(",")]
-        hops = [h for h in hops if h]
+        hops = [h.strip() for h in r.headers.get("x-forwarded-for", "").split(",") if h.strip()]
         if hops:
             return hops[-1][:64]
-    return request.client.host if request.client else "unknown"
+    return r.client.host if r.client else "unknown"
 
 
-def registration_open(c: sqlite3.Connection) -> bool:
-    # REGISTRATION_OPEN=0 closes sign-up once an account exists, so the first
-    # account can still be created on a fresh installation.
+def registration_open(c) -> bool:
     if os.getenv("REGISTRATION_OPEN", "1") != "0":
         return True
     return c.execute("SELECT 1 FROM users LIMIT 1").fetchone() is None
 
 
 def throttle(client: str, key: str, limit: int, window: int) -> None:
-    # Reserve the attempt before any hashing. Failed attempts count too.
-    timestamp = now()
+    t = now()
     with db() as c:
-        c.execute("DELETE FROM login_attempts WHERE ts<=?", (timestamp - 3600,))
-        count, oldest = c.execute(
-            "SELECT count(*), min(ts) FROM login_attempts WHERE client=? AND username=? AND ts>?",
-            (client, key, timestamp - window),
-        ).fetchone()
+        c.execute("DELETE FROM login_attempts WHERE ts<=?", (t - 3600,))
+        count, oldest = c.execute("SELECT count(*),min(ts) FROM login_attempts WHERE client=? AND username=? AND ts>?",
+                                  (client, key, t - window)).fetchone()
         if count < limit:
-            c.execute(
-                "INSERT INTO login_attempts VALUES(?,?,?)", (client, key, timestamp)
-            )
+            c.execute("INSERT INTO login_attempts VALUES(?,?,?)", (client, key, t))
             return
-    wait = oldest + window - timestamp
-    raise HTTPException(
-        429,
-        f"Too many attempts. Retry in {wait} seconds.",
-        headers={"Retry-After": str(wait)},
-    )
+    wait = oldest + window - t
+    raise HTTPException(429, f"Too many attempts. Retry in {wait} seconds.", headers={"Retry-After": str(wait)})
 
 
 @app.post("/register")
-def register(request: Request, body: Credentials) -> Response:
-    throttle(client_of(request), "register", 10, 3600)
-    hashed = digest(body.password, secrets.token_hex(16))
+def register(r: Request, b: Credentials) -> Response:
+    throttle(client_of(r), "register", 10, 3600)
+    hashed = digest(b.password, secrets.token_hex(16))
     try:
         with db() as c:
             if not registration_open(c):
                 raise HTTPException(403, "Registration is closed")
-            uid = c.execute(
-                "INSERT INTO users(username,pw_hash,created_at) VALUES(?,?,?) RETURNING id",
-                (body.username, hashed, now()),
-            ).fetchone()[0]
+            uid = c.execute("INSERT INTO users(username,pw_hash,created_at) VALUES(?,?,?) RETURNING id",
+                            (b.username, hashed, now())).fetchone()[0]
     except sqlite3.IntegrityError:
         raise HTTPException(400, "Username already taken") from None
     return session(uid, JSONResponse({"ok": True}))
 
 
 @app.post("/login")
-def login(request: Request, body: Credentials) -> Response:
-    throttle(client_of(request), "login:" + body.username, 8, 300)
+def login(r: Request, b: Credentials) -> Response:
+    throttle(client_of(r), "login:" + b.username, 8, 300)
     with db() as c:
-        u = c.execute(
-            "SELECT * FROM users WHERE username=?", (body.username,)
-        ).fetchone()
+        u = c.execute("SELECT * FROM users WHERE username=?", (b.username,)).fetchone()
     stored = u["pw_hash"] if u else "00" * 16
-    if not secrets.compare_digest(digest(body.password, stored.split(":")[0]), stored):
+    if not secrets.compare_digest(digest(b.password, stored.split(":")[0]), stored):
         raise HTTPException(401, "Invalid username or password")
     return session(u["id"], JSONResponse({"ok": True}))
 
@@ -258,18 +186,85 @@ app.get("/auth/discord")(discord.start)
 def callback(request: Request, state: str = "", code: str = "") -> Response:
     uid, guilds = discord.identity(request, state, code)
     with db() as c:
-        user = c.execute(
-            "INSERT INTO users(discord_id,username,guilds,created_at) VALUES(?,?,?,?) ON CONFLICT(discord_id) DO UPDATE SET guilds=excluded.guilds RETURNING id",
-            (uid, "Discord:" + uid, guilds, now()),
-        ).fetchone()[0]
+        user = c.execute("INSERT INTO users(discord_id,username,guilds,created_at) VALUES(?,?,?,?) "
+                         "ON CONFLICT(discord_id) DO UPDATE SET guilds=excluded.guilds RETURNING id",
+                         (uid, "Discord:" + uid, guilds, now())).fetchone()[0]
     res = RedirectResponse("/dashboard", 303)
     res.delete_cookie("oauth")
     return session(user, res)
 
 
+def public(request: Request, name: str, ctx: dict | None = None) -> Response:
+    base = dict(request=request, bumps=read_counter("bumps_total"), support_url=os.getenv("SUPPORT_URL", ""),
+                plans={1: "$4.88", 3: "$7.99", 6: "$14.49", 12: "$26.49"})
+    base.update(ctx or {})
+    return templates.TemplateResponse(request=request, name=name, context=base)
+
+
 @app.get("/")
-def root() -> Response:
-    return RedirectResponse("/dashboard")
+def root(request: Request) -> Response:
+    return public(request, "landing.html")
+
+
+@app.get("/features")
+def features(request: Request) -> Response:
+    return public(request, "features.html")
+
+
+@app.get("/faq")
+def faq(request: Request) -> Response:
+    return public(request, "faq.html")
+
+
+@app.get("/purchase")
+def purchase(request: Request, plan: int = 0, trial: int = 0) -> Response:
+    return public(request, "purchase.html", {"plan": plan, "prices": billing.PRICES})
+
+
+@app.get("/preview")
+def preview_page(request: Request) -> Response:
+    return public(request, "preview.html")
+
+
+@app.get("/guides/disboard-auto-bump")
+def g1(request: Request) -> Response:
+    return public(request, "guide_disboard.html")
+
+
+@app.get("/guides/disboard-bump-cooldown")
+def g2(request: Request) -> Response:
+    return public(request, "guide_cooldown.html")
+
+
+@app.get("/guides/discord-bump-bots")
+def g3(request: Request) -> Response:
+    return public(request, "guide_compare.html")
+
+
+class Waitlist(BaseModel):
+    email: str = Field(pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+
+@app.post("/api/waitlist")
+async def waitlist(b: Waitlist) -> dict[str, bool]:
+    await billing.join_waitlist(b.email.lower())
+    return {"ok": True}
+
+
+class Invite(BaseModel):
+    invite: str = Field(min_length=2, max_length=64)
+
+
+@app.post("/api/preview")
+def preview_invite(b: Invite) -> dict[str, Any]:
+    data = discord.resolve_invite(b.invite.rstrip("/").split("/")[-1])
+    data["bot_choices"] = [{"name": n, "cooldown": catalog.get(n)["cooldown"]} for n in catalog.names()]
+    return data
+
+
+@app.get("/api/live")
+def live() -> dict[str, int]:
+    return {"bumps": read_counter("bumps_total")}
 
 
 @app.get("/login")
@@ -283,13 +278,8 @@ def root() -> Response:
 @app.get("/server/{server_id}")
 def page(request: Request, server_id: int | None = None) -> Response:
     view = request.url.path.split("/")[1]
-    ctx: dict[str, Any] = dict(
-        scheduler=scheduler_ready(),
-        view=view,
-        oauth=discord.configured(),
-        server_id=None,
-        support_url=os.getenv("SUPPORT_URL", "").strip(),
-    )
+    ctx: dict[str, Any] = dict(scheduler=ready(), view=view, oauth=discord.configured(), server_id=None,
+                               support_url=os.getenv("SUPPORT_URL", "").strip(), bots=catalog.names())
     if view == "login":
         with db() as c:
             ctx["registration_open"] = registration_open(c)
@@ -297,148 +287,145 @@ def page(request: Request, server_id: int | None = None) -> Response:
         uid = request.state.uid
         with db() as c:
             c.execute("INSERT OR IGNORE INTO preferences(user_id) VALUES(?)", (uid,))
-            ctx["prefs"] = c.execute(
-                "SELECT p.*,u.created_at,u.discord_id FROM preferences p JOIN users u ON u.id=p.user_id WHERE p.user_id=?",
-                (uid,),
-            ).fetchone()
-            ctx["count"] = c.execute(
-                "SELECT count(*) FROM servers WHERE user_id=?", (uid,)
-            ).fetchone()[0]
-            ctx["interval"] = int(os.getenv("COOLDOWN_SECONDS", "7200")) / 60
+            ctx["prefs"] = c.execute("SELECT p.*,u.created_at,u.discord_id FROM preferences p JOIN users u ON u.id=p.user_id "
+                                     "WHERE p.user_id=?", (uid,)).fetchone()
+            ctx["count"] = c.execute("SELECT count(*) FROM servers WHERE user_id=?", (uid,)).fetchone()[0]
+            ctx["slots"] = max(billing.slots(uid), ctx["count"], 1)
+            ctx["interval"] = int(os.getenv("SPACING_WINDOW", "7200")) / 60
+            ctx["sub"] = c.execute("SELECT * FROM subscriptions WHERE user_id=? AND status IN ('active','trial') ORDER BY id DESC",
+                                   (uid,)).fetchone()
             if view == "team":
-                ctx["members"] = c.execute(
-                    "SELECT u.id,u.username FROM viewers v JOIN users u ON u.id=v.member WHERE v.owner=?",
-                    (uid,),
-                ).fetchall()
-                ctx["shared"] = c.execute(
-                    "SELECT u.username,s.guild_name,s.state,s.next_bump FROM viewers v JOIN users u ON u.id=v.owner LEFT JOIN servers s ON s.user_id=v.owner WHERE v.member=?",
-                    (uid,),
-                ).fetchall()
+                ctx["members"] = c.execute("SELECT u.id,u.username FROM viewers v JOIN users u ON u.id=v.member WHERE v.owner=?", (uid,)).fetchall()
+                ctx["shared"] = c.execute("SELECT u.username,s.guild_name,s.state,s.next_bump FROM viewers v "
+                                          "JOIN users u ON u.id=v.owner LEFT JOIN servers s ON s.user_id=v.owner WHERE v.member=?", (uid,)).fetchall()
             if view == "server":
                 owned(c, uid, server_id or 0)
                 ctx["server_id"] = server_id
-            ctx["accounts"] = c.execute(
-                "SELECT id,label,enabled,fails FROM accounts WHERE user_id=?", (uid,)
-            ).fetchall()
+            ctx["accounts"] = c.execute("SELECT id,label,enabled,status,discord_username,invite_state,consecutive_fails "
+                                        "FROM accounts WHERE user_id=?", (uid,)).fetchall()
             if view == "activity":
-                ctx["events"] = c.execute(
-                    "SELECT b.*,s.guild_name,s.bot_name,a.label FROM bumps b JOIN servers s ON s.id=b.server_id LEFT JOIN accounts a ON a.id=b.account_id WHERE s.user_id=? ORDER BY b.id DESC LIMIT 200",
-                    (uid,),
-                ).fetchall()
+                ctx["events"] = c.execute("SELECT b.*,s.guild_name,s.bot_name,a.label FROM bumps b "
+                                          "JOIN servers s ON s.id=b.server_id LEFT JOIN accounts a ON a.id=b.account_id "
+                                          "WHERE s.user_id=? ORDER BY b.id DESC LIMIT 200", (uid,)).fetchall()
+            if view == "billing":
+                ctx["history"] = c.execute("SELECT * FROM subscriptions WHERE user_id=? ORDER BY id DESC", (uid,)).fetchall()
     return templates.TemplateResponse(request=request, name="index.html", context=ctx)
 
 
-def owned(c: sqlite3.Connection, uid: int, id: int) -> sqlite3.Row:
-    s = c.execute(
-        "SELECT * FROM servers WHERE id=? AND user_id=?", (id, uid)
-    ).fetchone()
+def owned(c, uid: int, id: int):
+    s = c.execute("SELECT * FROM servers WHERE id=? AND user_id=?", (id, uid)).fetchone()
     if not s:
         raise HTTPException(404, "Server not found")
     return s
 
 
-class Profile(BaseModel):
+class Token(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     label: str = Field(min_length=1, max_length=40)
+    token: str = Field(min_length=20, max_length=200)
+    proxy: str = Field(default="", max_length=200)
 
 
 @app.post("/api/accounts")
-def add(r: Request, b: Profile) -> dict[str, int]:
+async def add_account(r: Request, b: Token) -> dict[str, int]:
+    try:
+        me = await executor.identity(b.token)
+    except ValueError as e:
+        raise HTTPException(400, str(e)) from None
     with db() as c:
-        return {
-            "id": c.execute(
-                "INSERT INTO accounts(user_id,label,created_at) VALUES(?,?,?) RETURNING id",
-                (r.state.uid, b.label, now()),
-            ).fetchone()[0]
-        }
+        aid = c.execute("INSERT INTO accounts(user_id,label,token_enc,discord_user_id,discord_username,avatar,proxy,created_at) "
+                        "VALUES(?,?,?,?,?,?,?,?) RETURNING id",
+                        (r.state.uid, b.label, seal(b.token), me["id"], me["username"], me.get("avatar"), b.proxy, now())).fetchone()[0]
+    return {"id": aid}
 
 
 @app.post("/api/accounts/{id}/{action}")
-def account(
-    r: Request, id: int, action: Literal["delete", "toggle"]
-) -> dict[str, bool]:
-    sql = (
-        "DELETE FROM accounts"
-        if action == "delete"
-        else "UPDATE accounts SET enabled=NOT enabled"
-    )
+def account(r: Request, id: int, action: Literal["delete", "toggle", "verify"]) -> dict[str, bool]:
     with db() as c:
-        if not c.execute(sql + " WHERE id=? AND user_id=?", (id, r.state.uid)).rowcount:
+        if not c.execute("SELECT 1 FROM accounts WHERE id=? AND user_id=?", (id, r.state.uid)).fetchone():
             raise HTTPException(404, "Profile not found")
+        if action == "delete":
+            c.execute("DELETE FROM accounts WHERE id=?", (id,))
+        elif action == "toggle":
+            c.execute("UPDATE accounts SET enabled=NOT enabled WHERE id=?", (id,))
+        else:
+            c.execute("UPDATE accounts SET status='ready',consecutive_fails=0,last_error=NULL WHERE id=?", (id,))
     return {"ok": True}
-
-
-@app.get("/api/guilds")
-def guilds(r: Request) -> list[dict[str, str]]:
-    with db() as c:
-        used = {
-            s[0]
-            for s in c.execute(
-                "SELECT guild_id FROM servers WHERE user_id=?", (r.state.uid,)
-            )
-        }
-        return [
-            g
-            for g in json.loads(
-                c.execute(
-                    "SELECT guilds FROM users WHERE id=?", (r.state.uid,)
-                ).fetchone()[0]
-            )
-            if g["id"] not in used
-        ]
-
-
-@app.get("/api/servers")
-def servers(r: Request) -> list[dict[str, Any]]:
-    with db() as c:
-        return [
-            dict(s)
-            for s in c.execute(
-                "SELECT s.*,coalesce(o.queued,0) queued,coalesce(o.cycle,0) cycle,coalesce(o.position,0) position,CASE WHEN state='running' THEN max(0,next_bump-?) END eta FROM servers s LEFT JOIN simulation_options o ON s.id=o.server_id WHERE user_id=? ORDER BY s.id DESC",
-                (now(), r.state.uid),
-            )
-        ]
 
 
 class Setup(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+    invite: str = Field(default="", max_length=200)
     guild_name: str = Field(min_length=1, max_length=100)
     guild_id: str = Field(default="", pattern="^[0-9]{0,20}$")
-    channel_id: str | None = Field(default=None, pattern=r"^[0-9]{0,20}$")
-    channel_name: str = Field(min_length=1, max_length=100)
-    bot_name: Literal["DISBOARD", "Discadia", "OneBump"]
+    channel_name: str = Field(default="bump", min_length=1, max_length=100)
+    bot_name: str = Field(min_length=1, max_length=40)
     group_name: str = Field(default="", max_length=50)
+    extra_min: int = Field(default=62, ge=0, le=1800)
+    extra_max: int = Field(default=300, ge=0, le=3600)
 
 
 @app.post("/api/servers")
-def create(r: Request, b: Setup) -> dict[str, int]:
+def create(r: Request, b: Setup) -> dict[str, Any]:
+    if not billing.allow(r.state.uid):
+        raise HTTPException(402, "No free slot. Choose a plan.")
+    bot = catalog.get(b.bot_name)
     with db() as c:
-        return {
-            "id": c.execute(
-                "INSERT INTO servers(user_id,guild_id,guild_name,channel_name,channel_id,bot_name,group_name,next_bump,created_at) VALUES(?,?,?,?,?,?,?,?,?) RETURNING id",
-                (
-                    r.state.uid,
-                    b.guild_id or secrets.token_hex(10),
-                    b.guild_name,
-                    b.channel_name,
-                    b.channel_id or "",
-                    b.bot_name,
-                    b.group_name,
-                    now(),
-                    now(),
-                ),
-            ).fetchone()[0]
-        }
+        sub = c.execute("SELECT id FROM subscriptions WHERE user_id=? AND status IN ('active','trial') ORDER BY id", (r.state.uid,)).fetchone()
+        sid = c.execute("INSERT INTO servers(user_id,guild_id,guild_name,channel_name,channel_id,bot_name,group_name,app_id,"
+                        "extra_min,extra_max,next_bump,created_at,subscription_id,state) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,'provisioning') RETURNING id",
+                        (r.state.uid, b.guild_id or secrets.token_hex(10), b.guild_name, b.channel_name, "",
+                         b.bot_name, b.group_name, bot["app_id"], b.extra_min, b.extra_max, now(), now(),
+                         sub[0] if sub else None)).fetchone()[0]
+    return {"id": sid}
+
+
+@app.post("/api/servers/{id}/install")
+async def install(r: Request, id: int) -> dict[str, str]:
+    with db() as c:
+        server = dict(owned(c, r.state.uid, id))
+    state, detail = await provision.ensure_bot(server)
+    return {"state": state, "detail": detail, "url": provision.install_url(server["guild_id"])}
+
+
+@app.post("/api/servers/{id}/setup")
+async def run_setup(r: Request, id: int) -> dict[str, str]:
+    with db() as c:
+        server = dict(owned(c, r.state.uid, id))
+    return await provision.setup(server)
 
 
 @app.post("/api/servers/{id}/edit")
 def edit(r: Request, id: int, b: Setup) -> dict[str, bool]:
     with db() as c:
         owned(c, r.state.uid, id)
-        c.execute(
-            "UPDATE servers SET guild_name=?,channel_name=?,channel_id=coalesce(?,channel_id),bot_name=?,group_name=? WHERE id=?",
-            (b.guild_name, b.channel_name, b.channel_id, b.bot_name, b.group_name, id),
-        )
+        c.execute("UPDATE servers SET guild_name=?,channel_name=?,bot_name=?,app_id=?,group_name=?,extra_min=?,extra_max=? WHERE id=?",
+                  (b.guild_name, b.channel_name, b.bot_name, catalog.get(b.bot_name)["app_id"], b.group_name,
+                   b.extra_min, b.extra_max, id))
+    return {"ok": True}
+
+
+class Channel(BaseModel):
+    channel_id: str = Field(pattern=r"^[0-9]{15,20}$")
+    channel_name: str = Field(min_length=1, max_length=100)
+
+
+@app.post("/api/servers/{id}/channel")
+async def change_channel(r: Request, id: int, b: Channel) -> dict[str, bool]:
+    with db() as c:
+        server = dict(owned(c, r.state.uid, id))
+        if server["last_channel_change"] and server["last_channel_change"] > now() - 86400:
+            raise HTTPException(429, "Channel can change once a day")
+        accounts = [dict(x) for x in c.execute("SELECT * FROM accounts WHERE user_id=? AND enabled=1 AND token_enc IS NOT NULL",
+                                               (r.state.uid,))]
+    for a in accounts:
+        ok, detail = await executor.probe_channel(a, server["guild_id"], b.channel_id)
+        if not ok:
+            raise HTTPException(409, f"{a['label']}: {detail}")
+        await provision.overwrite(b.channel_id, a["discord_user_id"], provision.ACCOUNT_ALLOW)
+    with db() as c:
+        c.execute("UPDATE servers SET channel_id=?,channel_name=?,last_channel_change=? WHERE id=?",
+                  (b.channel_id, b.channel_name, now(), id))
     return {"ok": True}
 
 
@@ -447,97 +434,124 @@ class State(BaseModel):
 
 
 @app.post("/api/servers/{id}/state")
-def change(r: Request, id: int, b: State) -> dict[str, bool]:
+async def change(r: Request, id: int, b: State) -> dict[str, bool]:
     with db() as c:
-        owned(c, r.state.uid, id)
-        c.execute("UPDATE servers SET state=? WHERE id=?", (b.state, id))
+        server = dict(owned(c, r.state.uid, id))
+        if b.state == "running":
+            status, detail = await health.check(server)
+            if status == "broken":
+                raise HTTPException(409, detail)
+        c.execute("UPDATE servers SET state=?,next_bump=? WHERE id=?",
+                  (b.state, now() if b.state == "running" else server["next_bump"], id))
     return {"ok": True}
 
 
-class SimulationOptions(BaseModel):
+class SimOpt(BaseModel):
     queued: bool | None = None
     cycle: bool | None = None
 
 
 @app.post("/api/servers/{id}/simulation")
-def simulation(r: Request, id: int, b: SimulationOptions) -> dict[str, bool]:
+def simulation(r: Request, id: int, b: SimOpt) -> dict[str, bool]:
     with db() as c:
         server = owned(c, r.state.uid, id)
         if b.queued and server["state"] != "running":
             raise HTTPException(409, "Start this server first")
-        c.execute(
-            "INSERT OR IGNORE INTO simulation_options(server_id) VALUES(?)", (id,)
-        )
-        c.execute(
-            """UPDATE simulation_options SET queued=coalesce(?,queued),
-               cycle=coalesce(?,cycle) WHERE server_id=?""",
-            (b.queued, b.cycle, id),
-        )
+        c.execute("INSERT OR IGNORE INTO simulation_options(server_id) VALUES(?)", (id,))
+        c.execute("UPDATE simulation_options SET queued=coalesce(?,queued),cycle=coalesce(?,cycle) WHERE server_id=?",
+                  (b.queued, b.cycle, id))
     return {"ok": True}
 
 
 @app.post("/api/servers/{id}/{action}")
-def action(r: Request, id: int, action: Literal["delete", "bump"]) -> dict[str, bool]:
+def action(r: Request, id: int, action: Literal["delete", "bump", "retry"]) -> dict[str, bool]:
     with db() as c:
         s = owned(c, r.state.uid, id)
         if action == "delete":
             c.execute("DELETE FROM servers WHERE id=?", (id,))
-        elif s["state"] == "running":
-            c.execute(
-                "UPDATE servers SET next_bump=?,last_result='manual' WHERE id=?",
-                (now(), id),
-            )
         else:
-            raise HTTPException(409, "Start this server first")
+            if s["state"] == "paused":
+                raise HTTPException(409, "Start this server first")
+            c.execute("UPDATE servers SET next_bump=?,last_result='manual' WHERE id=?", (now(), id))
     return {"ok": True}
 
 
 @app.get("/api/servers/{id}/health")
-def health(r: Request, id: int) -> dict[str, Any]:
+async def health_one(r: Request, id: int) -> dict[str, str]:
     with db() as c:
-        owned(c, r.state.uid, id)
-        labels = [
-            a[0]
-            for a in c.execute(
-                "SELECT label FROM accounts WHERE user_id=? AND enabled", (r.state.uid,)
-            )
-        ]
-    return dict(ok=bool(labels), profiles=labels, mode="Dry run only")
+        server = dict(owned(c, r.state.uid, id))
+    status, detail = await health.check(server)
+    return {"status": status, "detail": detail}
 
 
-from fastapi.exceptions import RequestValidationError
+@app.get("/api/servers")
+def servers(r: Request) -> list[dict[str, Any]]:
+    with db() as c:
+        return [dict(s) for s in c.execute(
+            "SELECT s.*,CASE WHEN state='running' THEN max(0,next_bump-?) END eta FROM servers s WHERE user_id=? ORDER BY s.id DESC",
+            (now(), r.state.uid))]
 
 
-FIELD_LABELS = {
-    "guild_name": "server name",
-    "guild_id": "server ID",
-    "channel_name": "channel name",
-    "channel_id": "channel ID",
-    "bot_name": "listing bot",
-    "group_name": "spacing group",
-    "label": "profile label",
-    "username": "username",
-    "password": "password",
-    "current": "current password",
-    "name": "name",
-    "email": "email",
-    "slots": "plan",
-    "extra": "extra controls",
-    "reminders": "reminders",
-    "state": "state",
-    "queued": "queue",
-    "cycle": "cycle",
-    "action": "action",
-}
+@app.get("/api/guilds")
+def guilds(r: Request) -> list[dict[str, str]]:
+    with db() as c:
+        used = {s[0] for s in c.execute("SELECT guild_id FROM servers WHERE user_id=?", (r.state.uid,))}
+        return [g for g in json.loads(c.execute("SELECT guilds FROM users WHERE id=?", (r.state.uid,)).fetchone()[0])
+                if g["id"] not in used]
+
+
+class Plan(BaseModel):
+    slots: int = Field(ge=1, le=100)
+    kind: Literal["monthly", "lifetime"] = "monthly"
+
+
+@app.post("/api/billing/checkout")
+def checkout(r: Request, b: Plan) -> dict[str, str]:
+    with db() as c:
+        email = c.execute("SELECT email FROM preferences WHERE user_id=?", (r.state.uid,)).fetchone()
+    return {"url": billing.checkout(r.state.uid, email["email"] if email else "", b.slots, b.kind)}
+
+
+class Crypto(BaseModel):
+    slots: int = Field(ge=1, le=100)
+    asset: Literal["btc", "sol", "ltc", "usdt"]
+
+
+@app.post("/api/billing/crypto")
+async def crypto(r: Request, b: Crypto) -> dict[str, Any]:
+    return await billing.crypto_invoice(r.state.uid, b.slots, b.asset)
+
+
+@app.post("/api/billing/confirm")
+async def confirm(ref: str, txid: str = "") -> dict[str, bool]:
+    await billing.confirm_crypto(ref, txid)
+    return {"ok": True}
+
+
+@app.post("/api/billing/trial")
+async def trial(r: Request) -> dict[str, bool]:
+    return {"ok": await billing.grant_trial(r.state.uid)}
+
+
+@app.post("/stripe/webhook")
+async def stripe_hook(request: Request) -> dict[str, bool]:
+    await billing.settle_stripe(billing.verify(await request.body(), request.headers.get("stripe-signature", "")))
+    return {"ok": True}
+
+
+FIELD_LABELS = {"guild_name": "server name", "guild_id": "server ID", "channel_name": "channel name",
+                "channel_id": "channel ID", "bot_name": "listing bot", "group_name": "spacing group",
+                "label": "profile label", "username": "username", "password": "password",
+                "current": "current password", "name": "name", "email": "email", "extra": "extra controls",
+                "reminders": "reminders", "state": "state", "token": "token", "slots": "plan"}
 
 
 @app.exception_handler(RequestValidationError)
 async def invalid(r: Request, e: RequestValidationError) -> Response:
-    names: list[str] = []
+    names = []
     for error in e.errors():
         parts = [str(x) for x in error["loc"] if x not in ("body", "query", "path")]
-        field = parts[-1] if parts else "input"
-        label = FIELD_LABELS.get(field, field.replace("_", " "))
+        label = FIELD_LABELS.get(parts[-1] if parts else "input", (parts[-1] if parts else "input").replace("_", " "))
         if label not in names:
             names.append(label)
     return JSONResponse({"detail": "Check " + ", ".join(names)}, 400)
@@ -547,21 +561,10 @@ async def invalid(r: Request, e: RequestValidationError) -> Response:
 def summary(r: Request) -> dict[str, Any]:
     with db() as c:
         uid = r.state.uid
-        times = c.execute(
-            "SELECT ts FROM bumps b JOIN servers s ON b.server_id=s.id WHERE s.user_id=? AND b.ok AND ts>=?",
-            (uid, now() - 8 * 86400),
-        )
-        return dict(
-            scheduler=scheduler_ready(),
-            times=[x[0] for x in times],
-            accounts=[
-                dict(a)
-                for a in c.execute(
-                    "SELECT label,enabled FROM accounts WHERE user_id=? ORDER BY id",
-                    (uid,),
-                )
-            ],
-        )
+        return dict(scheduler=ready(),
+                    times=[x[0] for x in c.execute("SELECT ts FROM bumps b JOIN servers s ON b.server_id=s.id "
+                                                   "WHERE s.user_id=? AND b.ok=1 AND ts>=?", (uid, now() - 8 * 86400))],
+                    accounts=[dict(a) for a in c.execute("SELECT label,enabled,status FROM accounts WHERE user_id=? ORDER BY id", (uid,))])
 
 
 class Preferences(BaseModel):
@@ -570,16 +573,14 @@ class Preferences(BaseModel):
     email: str = Field(max_length=254, pattern=r"^$|^[^@\s]+@[^@\s]+\.[^@\s]+$")
     extra: bool
     reminders: bool
-    slots: Literal[1, 3, 6, 12, 24, 48, 100]
+    slots: int = Field(ge=1, le=100)
 
 
 @app.post("/api/preferences")
 def preferences(r: Request, b: Preferences) -> dict[str, bool]:
     with db() as c:
-        c.execute(
-            "INSERT OR REPLACE INTO preferences(user_id,name,email,extra,reminders,slots) VALUES(?,?,?,?,?,?)",
-            (r.state.uid, b.name, b.email, b.extra, b.reminders, b.slots),
-        )
+        c.execute("INSERT OR REPLACE INTO preferences(user_id,name,email,extra,reminders,slots) VALUES(?,?,?,?,?,?)",
+                  (r.state.uid, b.name, b.email, b.extra, b.reminders, b.slots))
     return {"ok": True}
 
 
@@ -593,30 +594,20 @@ def change_password(r: Request, b: NewPassword) -> dict[str, bool]:
     uid = r.state.uid
     with db() as c:
         old = c.execute("SELECT pw_hash FROM users WHERE id=?", (uid,)).fetchone()[0]
-    if not old or not secrets.compare_digest(
-        digest(b.current, old.split(":")[0]), old
-    ):
+    if not old or not secrets.compare_digest(digest(b.current, old.split(":")[0]), old):
         raise HTTPException(403, "Check your current password")
     hashed = digest(b.password, secrets.token_hex(16))
     with db() as c:
-        if not c.execute(
-            "UPDATE users SET pw_hash=? WHERE id=? AND pw_hash=?",
-            (hashed, uid, old),
-        ).rowcount:
+        if not c.execute("UPDATE users SET pw_hash=? WHERE id=? AND pw_hash=?", (hashed, uid, old)).rowcount:
             raise HTTPException(409, "Try again")
-        c.execute(
-            "DELETE FROM sessions WHERE user_id=? AND sid<>?", (uid, r.cookies["sid"])
-        )
+        c.execute("DELETE FROM sessions WHERE user_id=? AND sid<>?", (uid, r.cookies["sid"]))
     return {"ok": True}
 
 
 @app.post("/api/security/sessions")
 def sign_out_others(r: Request) -> dict[str, bool]:
     with db() as c:
-        c.execute(
-            "DELETE FROM sessions WHERE user_id=? AND sid<>?",
-            (r.state.uid, r.cookies["sid"]),
-        )
+        c.execute("DELETE FROM sessions WHERE user_id=? AND sid<>?", (r.state.uid, r.cookies["sid"]))
     return {"ok": True}
 
 
@@ -627,16 +618,11 @@ class Member(BaseModel):
 @app.post("/api/team/{action}")
 def team(r: Request, action: Literal["share", "remove"], b: Member) -> dict[str, bool]:
     with db() as c:
-        uid = r.state.uid
-        member = c.execute(
-            "SELECT id FROM users WHERE username=? AND id!=?", (b.username, uid)
-        ).fetchone()
+        member = c.execute("SELECT id FROM users WHERE username=? AND id!=?", (b.username, r.state.uid)).fetchone()
         if not member:
             raise HTTPException(400, "Enter another local username")
         if action == "share":
-            c.execute("INSERT INTO viewers VALUES(?,?)", (uid, member[0]))
+            c.execute("INSERT INTO viewers VALUES(?,?)", (r.state.uid, member[0]))
         else:
-            c.execute(
-                "DELETE FROM viewers WHERE owner=? AND member=?", (uid, member[0])
-            )
+            c.execute("DELETE FROM viewers WHERE owner=? AND member=?", (r.state.uid, member[0]))
     return {"ok": True}

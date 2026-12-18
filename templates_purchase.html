@@ -1,0 +1,15 @@
+<div class="wrap">
+<header><img src="/static/ghost.png" alt=""><strong>bumpy.</strong>
+<nav><a href="/features">Features</a><a href="/faq">FAQ</a><a href="/purchase">Pricing</a><a href="/dashboard">Log in</a></nav></header>
+<section class="hero"><h1>Build your <span>plan.</span></h1><p>Choose one bot per slot. Add your server now or save slots for later.</p></section>
+<form id="plan"><label>Slots<input type="number" name="slots" min="1" max="100" value="{{plan or 1}}" required=""></label>
+<p id="quote"></p><div class="plans">
+{% for n, p in prices.items() %}<div class="plan"><div class="n">{{n}}</div><div class="p">{{p}}</div>
+<button type="button" class="pick" data-n="{{n}}">Choose</button></div>{% endfor %}</div>
+<h3>How would you like to pay?</h3>
+<button type="button" data-pay="stripe">Card / PayPal</button>
+<button type="button" data-pay="btc">BTC</button><button type="button" data-pay="sol">SOL</button>
+<button type="button" data-pay="ltc">LTC</button><button type="button" data-pay="usdt">USDT</button>
+<p id="out" role="status"></p></form>
+<h3>Free trial</h3><p>Seven days, one slot, full dashboard.</p><button type="button" id="trial">Request trial</button>
+<footer><a href="/faq">Common questions</a> · Prices in USD.</footer></div>

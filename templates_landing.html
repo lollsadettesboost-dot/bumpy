@@ -1,0 +1,24 @@
+<div class="wrap">
+<header><img src="/static/ghost.png" alt=""><strong>bumpy.</strong>
+<nav><a href="/features">Features</a><a href="/faq">FAQ</a><a href="/purchase">Pricing</a><a href="/dashboard">Log in</a></nav></header>
+<section class="hero"><p>24/7 for Discord Servers</p><h1>The Most <span>Advanced</span> Auto Bumper.</h1>
+<p>Schedule Discord bumps and track confirmations across all your servers in one dashboard.</p>
+<a class="cta" href="/purchase?trial=1">Join trial waitlist</a> <a class="cta ghost" href="/purchase">Plans from $4.88/mo</a>
+<p style="margin-top:22px"><strong class="stat" id="live">{{ '{:,}'.format(bumps) }}</strong> estimated bumps since launch</p></section>
+<section class="grid">
+<div class="card"><h3>Smart spacing</h3><p>Group servers to stagger their schedules.</p></div>
+<div class="card"><h3>Account cycling</h3><p>Bumps rotate across accounts after a confirmed success.</p></div>
+<div class="card"><h3>Health checks</h3><p>See which permissions need attention.</p></div>
+<div class="card"><h3>Cooldowns</h3><p>Check when each server can bump again.</p></div>
+<div class="card"><h3>Custom commands</h3><p>Use a slash command from another listing bot.</p></div>
+<div class="card"><h3>Activity history</h3><p>Review past bumps and failed attempts.</p></div></section>
+<section><h2>Connect your server</h2><div class="grid">
+<div class="card"><h3>1 · Choose a listing bot</h3><p>Paste your invite, then pick the bot you use.</p></div>
+<div class="card"><h3>2 · Add Bumpy to Discord</h3><p>Authorize the bot; it makes the channel and access.</p></div>
+<div class="card"><h3>3 · Check the schedule</h3><p>Your dashboard shows the next bump and flags problems.</p></div></div>
+<form id="preview"><input name="invite" placeholder="discord.gg/your-invite" required=""><button>Preview your server</button></form>
+<p id="result" hidden=""></p></section>
+<section><h2>Monthly plans</h2><p>One slot covers one bot on one server.</p><div class="plans">
+{% for n in [1,3,6] %}<div class="plan"><div class="n">{{n}} slot{{'s' if n&gt;1}}</div><div class="p">{{plans[n]}}/month</div>
+<a class="cta" href="/purchase?plan={{n}}">Get {{n}} slot{{'s' if n&gt;1}}</a></div>{% endfor %}</div></section>
+<footer>Prices in USD. <a href="/faq">FAQ</a> · <a href="/features">Features</a> · <a href="/purchase">Pricing</a></footer></div>
