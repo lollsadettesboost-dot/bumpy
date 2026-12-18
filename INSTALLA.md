@@ -6,15 +6,20 @@
 
 <!-- coderabbit-ai-generated-section:v1:5279975c7de2483e5bf57255a038e93a867c94028d452660a6bb3bc421ab3e54 -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:3d1b473d90db12119f147966ff577e6b4a2f33d8dd43bfe1059054183d504101 -->
+
 # Installazione di Bumpy
 
-1. Prepara un’applicazione Discord e il suo bot ufficiale seguendo il [README](README.md).
-2. Compila `.env` usando `.env.example`; conserva token e segreti sul server.
-3. Avvia con `python3.12 start.py` (Windows: `py -3.12 start.py`), poi apri [Bumpy](http://localhost:8080/login).
-4. Accedi con Discord, scegli un server che gestisci, crea e attiva un promemoria.
-5. Fai il bump in Discord quando ricevi il promemoria, poi premi **Registra bump**.
+1. Prepara un’applicazione Discord e il suo bot ufficiale. Compila `.env` usando `.env.example`; conserva token e segreti sul server.
+2. Registra entrambe le URL di ritorno OAuth riportate nel [README](README.md).
+3. Avvia con `python3.12 start.py` (Windows: `py -3.12 start.py`) e apri [Bumpy](http://localhost:8080/).
+4. La dashboard principale usa `/dashboard`; i promemoria si trovano in `/reminders/` e richiedono un accesso Discord separato.
 
-Per Docker, i comandi Discord e i database precedenti, vedi il [README](README.md).
+I due database vanno conservati separatamente. I pagamenti crypto sono sospesi finché non sarà configurata una verifica reale delle transazioni. Vedi il [README](README.md) prima di configurare pagamenti o riutilizzare dati esistenti.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

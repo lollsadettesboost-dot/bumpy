@@ -10,9 +10,9 @@ import httpx
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from fastapi.testclient import TestClient
 
-from app import bot, engine, notify
-from app.db import db, init, now
-from app.main import app
+from app.reminders import bot, engine, notify
+from app.reminders.db import db, init, now
+from app.reminders.main import app
 
 GUILD = "111111111111111111"
 
@@ -22,7 +22,7 @@ class ReminderTests(unittest.TestCase):
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         environment = patch.dict(os.environ, {
-            "DB_PATH": str(Path(directory.name) / "reminders.db"),
+            "REMINDERS_DB_PATH": str(Path(directory.name) / "reminders.db"),
             "BOT_TOKEN": "fixture-bot-only",
             "BOT_PUBLIC_KEY": "",
             "PUBLIC_URL": "http://testserver",
@@ -40,7 +40,7 @@ class ReminderTests(unittest.TestCase):
             c.execute("INSERT INTO sessions VALUES('owner-session',?,?)", (self.owner, now()))
             c.execute("INSERT INTO users VALUES(2,'222','other','[]',?)", (now(),))
             c.execute("INSERT INTO sessions VALUES('other-session',2,?)", (now(),))
-        self.client = TestClient(app, cookies={"sid": "owner-session"})
+        self.client = TestClient(app, cookies={"reminder_sid": "owner-session"})
         self.addCleanup(self.client.close)
 
     def create(self, interval=120):
@@ -58,7 +58,7 @@ class ReminderTests(unittest.TestCase):
     def test_ownership_and_guild_selection(self):
         schedule = self.create()
         payload = {"guild_id": GUILD, "listing": "DISBOARD", "interval_minutes": 120}
-        with TestClient(app, cookies={"sid": "other-session"}) as other:
+        with TestClient(app, cookies={"reminder_sid": "other-session"}) as other:
             self.assertEqual(other.post("/api/schedules", json=payload).status_code, 403)
             self.assertEqual(other.post(f"/api/schedules/{schedule}/delete", json={}).status_code, 404)
             self.assertNotIn("Fixture Guild", other.get("/dashboard").text)
@@ -69,7 +69,7 @@ class ReminderTests(unittest.TestCase):
     def test_delivered_reminder_waits_for_owner(self):
         schedule = self.create()
         self.due(schedule)
-        with patch("app.notify.send_reminder", return_value=notify.Delivery("Reminder delivered", "message-1")) as send:
+        with patch("app.reminders.notify.send_reminder", return_value=notify.Delivery("Reminder delivered", "message-1")) as send:
             engine.tick()
             engine.tick()
         send.assert_called_once_with("111", "DISBOARD", "Fixture Guild")
@@ -87,12 +87,12 @@ class ReminderTests(unittest.TestCase):
     def test_rate_limit_and_uncertain_delivery(self):
         schedule = self.create()
         self.due(schedule)
-        with patch("app.notify.send_reminder", return_value=notify.Delivery("Rate limit", retry_after=60)):
+        with patch("app.reminders.notify.send_reminder", return_value=notify.Delivery("Rate limit", retry_after=60)):
             engine.tick()
         with db() as c:
             self.assertEqual(c.execute("SELECT retries FROM schedules").fetchone()[0], 1)
             c.execute("UPDATE schedules SET due_at=?", (now() - 1,))
-        with patch("app.notify.send_reminder", return_value=notify.Delivery("Delivery uncertain")) as send:
+        with patch("app.reminders.notify.send_reminder", return_value=notify.Delivery("Delivery uncertain")) as send:
             engine.tick()
             engine.tick()
         send.assert_called_once()
@@ -111,7 +111,7 @@ class ReminderTests(unittest.TestCase):
 
         client = httpx.Client(base_url=notify.API, headers={"Authorization": "Bot fixture-bot-only"},
                               transport=httpx.MockTransport(transport))
-        with patch("app.notify.httpx.Client", return_value=client):
+        with patch("app.reminders.notify.httpx.Client", return_value=client):
             result = notify.send_reminder("111", "DISBOARD", "<@everyone>")
         self.assertEqual(result.message_id, "5678")
         self.assertEqual(requests[0][1], {"recipient_id": "111"})
@@ -148,9 +148,9 @@ class ReminderTests(unittest.TestCase):
         with TestClient(app) as browser:
             start = browser.get("/auth/discord", follow_redirects=False)
             self.assertEqual(start.status_code, 307)
-            state = browser.cookies["oauth"]
+            state = browser.cookies["reminder_oauth"]
             client = httpx.Client(base_url="https://discord.com/api/v10/", transport=httpx.MockTransport(transport))
-            with patch("app.discord.httpx.Client", return_value=client):
+            with patch("app.reminders.discord.httpx.Client", return_value=client):
                 callback = browser.get(
                     "/auth/discord/callback", params={"state": state, "code": "synthetic"}, follow_redirects=False
                 )
@@ -179,7 +179,7 @@ class ReminderTests(unittest.TestCase):
             with sqlite3.connect(path) as connection:
                 connection.execute("PRAGMA user_version=2")
                 connection.execute("CREATE TABLE legacy (note TEXT)")
-            with patch.dict(os.environ, DB_PATH=path):
+            with patch.dict(os.environ, REMINDERS_DB_PATH=path):
                 with self.assertRaisesRegex(RuntimeError, "separate file"):
                     init()
             with sqlite3.connect(path) as connection:

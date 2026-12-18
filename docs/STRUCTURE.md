@@ -8,17 +8,21 @@
 
 <!-- coderabbit-ai-generated-section:v1:32c5716e80843c02b575f748498d8011f81b434d38fbcf361e8aae4bc9014571 -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:82527c8ea50d4ea28dcf78ae4b9cb47db5293b2c40205d64ea05407d6ba197f1 -->
+
 # Repository structure
 
-- `app/main.py`, `app/discord.py`: dashboard, OAuth, session handling, and schedule ownership.
-- `app/engine.py`, `app/notify.py`: reminder worker and delivery through the official Discord bot.
-- `app/bot.py`: signed Discord interactions for status and health.
-- `app/db.py`: SQLite schema for schedules, sessions, and delivery history.
-- `app/templates/`, `app/static/`: active dashboard and browser assets.
-- `tests/`: current integration tests using synthetic accounts and mocked Discord calls.
-- `docs/live/`, `docs/historical/`: material from earlier versions, outside application and test discovery.
+- `app/main.py`, `app/engine.py`, `app/billing.py`: main dashboard, scheduler, and existing Stripe integration.
+- `app/reminders/`: separate reminder application, worker, OAuth session and SQLite database.
+- `app/templates/`, `app/static/`: main templates, shared assets and reminder assets.
+- `tests/`: tests for reminders and the integration boundary. `test_app.py` covers the main application.
+- `docs/live/`, `docs/historical/`: material retained from earlier snapshots.
 
-The active path is the Discord reminder application described in [README](../README.md). Earlier contracts are preserved as project history; revision `ed5af26` contains the incomplete live prototype.
+Crypto payments are disabled until transaction verification is implemented. Both applications use separate databases and require separate OAuth callbacks; see [README](../README.md).
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

@@ -4,6 +4,6 @@ data
 .env
 __pycache__
 *.pyc
-QA.md
-INSTALLA.md
-DECISIONS.md
+docs
+tests
+test_app.py
