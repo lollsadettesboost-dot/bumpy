@@ -1,0 +1,9 @@
+.git
+.venv
+data
+.env
+__pycache__
+*.pyc
+QA.md
+INSTALLA.md
+DECISIONS.md
