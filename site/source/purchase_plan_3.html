@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="de"><head><script id="__exst_runtime_engine__">
+(function() {
+    window.$_TSR = window.$_TSR || {
+        t: new Map(),
+        buffer: [],
+        initialized: true,
+        h: function() {},
+        router: { manifest: {} }
+    };
+    window.__NUXT__ = window.__NUXT__ || {};
+    window.__NEXT_DATA__ = window.__NEXT_DATA__ || { props: { pageProps: {} }, page: "", query: {}, buildId: "" };
+
+    window.addEventListener('error', function(e) {
+        if (e && e.message && (e.message.indexOf('$_TSR') !== -1 || e.message.indexOf('hydration') !== -1 || e.message.indexOf('Minified React error') !== -1 || e.message.indexOf('Cannot set properties of undefined') !== -1)) {
+            e.preventDefault();
+            if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+        }
+    }, true);
+
+    function uncloak() {
+        try {
+            if (document.body) {
+                ['is-booting', 'loading', 'is-loading', 'page-loading'].forEach(function(c) {
+                    document.body.classList.remove(c);
+                });
+            }
+            document.querySelectorAll('.invisible').forEach(function(el) {
+                el.classList.remove('invisible');
+            });
+            document.querySelectorAll('[role="dialog"]').forEach(function(d) {
+                var lbl = (d.getAttribute('aria-label') || '').toLowerCase();
+                var txt = (d.innerText || '').toLowerCase();
+                if (lbl.indexOf('boot') !== -1 || txt.indexOf('sys.boot') !== -1) {
+                    d.style.display = 'none';
+                }
+            });
+        } catch(e) {}
+    }
+    window.addEventListener('DOMContentLoaded', uncloak);
+    setTimeout(uncloak, 100);
+    setTimeout(uncloak, 500);
+
+    try {
+        var ls = {};
+        for (var k in ls) {
+            try { if (localStorage.getItem(k) === null) localStorage.setItem(k, ls[k]); } catch(e) {}
+        }
+        var ss = {"bumpy-visit": "3c82d516-8a3b-4e68-b1da-768004592e70"};
+        for (var k in ss) {
+            try { if (sessionStorage.getItem(k) === null) sessionStorage.setItem(k, ss[k]); } catch(e) {}
+        }
+    } catch(e) {}
+
+    var capturedAPIs = [{"url": "https://autobumper.cc/api/purchase/catalogue", "status": 200, "content_type": "application/json; charset=utf-8", "payload": {"standard_capacity": 0, "restocking": true, "plans": [{"id": "1", "slots": 1, "cents": 488, "tier": "28318321", "url": "https://www.patreon.com/checkout/BumpyAutoBumper?rid=28318321"}, {"id": "2", "slots": 2, "cents": 749, "tier": "29993721", "url": "https://www.patreon.com/checkout/BumpyAutoBumper?rid=29993721"}, {"id": "3", "slots": 3, "cents": 799, "tier": "28318333", "url": "https://www.patreon.com/checkout/BumpyAutoBumper?rid=28318333"}, {"id": "4", "slots": 4, "cents": 1049, "tier": "29843688", "url": "https://www.patreon.com/checkout/BumpyAutoBumper?rid=29843688"}, {"id": "5", "slots": 5, "cents": 1249, "tier": "29993765", "url": "https://www.patreon.com/checkout/BumpyAutoBumper?rid=29993765"}, {"id": "6", "slots": 6, "cents": 1449, "tier": "28318342", "url": "https://www.patreon.com/checkout/BumpyAutoBumper?rid=28318342"}, {"id": "7", "slots": 7, "cents": 1649, "tier": "29993776", "url": "https://www.patreon.com/checkout/BumpyAutoBumper?rid=29993776"}, {"id": "8", "slots": 8, "cents": 1849, "tier": "29993781", "url": "https://www.patreon.com/checkout/BumpyAutoBumper?rid=29993781"}, {"id": "9", "slots": 9, "cents": 2049, "tier": "29993791", "url": "https://www.patreon.com/checkout/BumpyAutoBumper?rid=29993791"}, {"id": "10", "slots": 10, "cents": 2249, "tier": "29993800", "url": "https://www.patreon.com/checkout/BumpyAutoBumper?rid=29993800"}, {"id": "11", "slots": 11, "cents": 2449, "tier": "29993820", "url": "https://www.patreon.com/checkout/BumpyAutoBumper?rid=29993820"}, {"id": "12", "slots": 12, "cents": 2649, "tier": "29731373", "url": "https://www.patreon.com/checkout/BumpyAutoBumper?rid=29731373"}, {"id": "13", "slots": 13, "cents": 2899, "tier": "30159012", "url": "https://www.patreon.com/checkout/BumpyAutoBumper?rid=30159012"}], "trial_available": false, "trial_days": 7, "prices": [488, 749, 799, 1049, 1249, 1449, 1649, 1849, 2049, 2249, 2449, 2649, 2899, 3099, 3299, 3499, 3699, 3899, 4099, 4299, 4499, 4699, 4899, 4999], "crypto_prices": [488, 749, 799, 1049, 1249, 1449, 1649, 1849, 2049, 2249, 2449, 2649, 2899, 3099, 3299, 3499, 3699, 3899, 4099, 4299, 4499, 4699, 4899, 4999, 5125, 5250, 5376, 5502, 5628, 5753, 5879, 6005, 6130, 6256, 6382, 6508, 6633, 6759, 6885, 7010, 7136, 7262, 7387, 7513, 7639, 7765, 7890, 8016, 8156, 8297, 8437, 8578, 8718, 8859, 8999, 9139, 9280, 9420, 9561, 9701, 9842, 9982, 10127, 10271, 10416, 10561, 10706, 10850, 10995, 11140, 11284, 11429, 11574, 11719, 11863, 12008, 12133, 12257, 12382, 12507, 12631, 12756, 12881, 13005, 13130, 13255, 13379, 13504, 13629, 13753, 13878, 14003, 14127, 14252, 14377, 14501, 14626, 14751, 14875, 15000], "currency": "USD", "min": 1, "max": 24, "featured": [1, 3, 6], "crypto_auto": true, "patreon_connect": true, "discord": {"configured": true, "credentials_saved": true, "client_id": "1332821130288959569"}, "support": "https://discord.gg/7ZsnHAt8jt", "presets": [{"id": "discadia_free", "name": "Discadia \u00b7 Free", "bumper_mode": "custom", "application_id": "1222548162741538938", "command_name": "bump", "interval_minutes": 1440, "paid": false, "source": "https://discadia.com/"}, {"id": "discadia_lite", "name": "Discadia \u00b7 Lite", "bumper_mode": "custom", "application_id": "1222548162741538938", "command_name": "bump", "interval_minutes": 720, "paid": true, "source": "https://discadia.com/"}, {"id": "discadia_king", "name": "Discadia \u00b7 King", "bumper_mode": "custom", "application_id": "1222548162741538938", "command_name": "bump", "interval_minutes": 360, "paid": true, "source": "https://discadia.com/"}, {"id": "disboard", "name": "DISBOARD \u00b7 Standard", "bumper_mode": "disboard", "application_id": "302050872383242240", "command_name": "bump", "interval_minutes": 120, "paid": false, "source": "https://disboard.org/"}, {"id": "disboard_pro", "name": "DISBOARD \u00b7 Pro", "bumper_mode": "disboard_pro", "application_id": "302050872383242240", "command_name": "bump", "interval_minutes": 30, "paid": true, "source": "https://disboard.org/"}, {"id": "onebump_free", "name": "OneBump \u00b7 Free", "bumper_mode": "custom", "application_id": "1028956609382199346", "command_name": "bump", "interval_minutes": 120, "paid": false, "source": "https://bump.ltd/"}, {"id": "disgoat_free", "name": "DISGOAT \u00b7 Free", "bumper_mode": "custom", "application_id": "1526254903670865950", "command_name": "bump", "interval_minutes": 120, "paid": false, "source": "https://disgoat.fr/"}, {"id": "disrune", "name": "Disrune", "bumper_mode": "custom", "application_id": "524700280168906755", "command_name": "bump", "interval_minutes": 120, "paid": false, "source": "https://disrune.com/bot"}]}}];
+    function findMatch(url, method) {
+        if (!url) return null;
+        var clean = url.split('#')[0];
+        for (var i = 0; i < capturedAPIs.length; i++) {
+            var c = capturedAPIs[i];
+            if (c.url === clean) return c;
+            try {
+                var p1 = new URL(clean, window.location.origin).pathname;
+                var p2 = new URL(c.url, window.location.origin).pathname;
+                if (p1 === p2 && p1 !== '/' && p1 !== '') return c;
+            } catch(e) {}
+        }
+        return null;
+    }
+
+    var origFetch = window.fetch;
+    if (typeof origFetch === 'function') {
+        window.fetch = function(input, init) {
+            var url = typeof input === 'string' ? input : (input && input.url ? input.url : '');
+            var method = (init && init.method ? init.method : 'GET').toUpperCase();
+            var match = findMatch(url, method);
+            if (match) {
+                var payload = typeof match.payload === 'string' ? match.payload : JSON.stringify(match.payload);
+                return Promise.resolve(new Response(payload, {
+                    status: match.status || 200,
+                    headers: { 'Content-Type': match.content_type || 'application/json' }
+                }));
+            }
+            if (method !== 'GET' || url.indexOf('/api/') !== -1 || url.indexOf('/analytics') !== -1 || url.indexOf('/sentry') !== -1) {
+                return Promise.resolve(new Response(JSON.stringify({ success: true, status: 200, simulated: true }), {
+                    status: 200,
+                    headers: { 'Content-Type': 'application/json' }
+                }));
+            }
+            return origFetch.apply(this, arguments).catch(function() {
+                return new Response(JSON.stringify({ success: true, simulated: true }), {
+                    status: 200,
+                    headers: { 'Content-Type': 'application/json' }
+                });
+            });
+        };
+    }
+
+    var origOpen = XMLHttpRequest.prototype.open;
+    var origSend = XMLHttpRequest.prototype.send;
+    XMLHttpRequest.prototype.open = function(method, url) {
+        this.__method = (method || 'GET').toUpperCase();
+        this.__url = url;
+        return origOpen.apply(this, arguments);
+    };
+    XMLHttpRequest.prototype.send = function(body) {
+        var match = findMatch(this.__url, this.__method);
+        var self = this;
+        if (match) {
+            var payload = typeof match.payload === 'string' ? match.payload : JSON.stringify(match.payload);
+            setTimeout(function() {
+                try {
+                    Object.defineProperty(self, 'status', { value: match.status || 200, writable: true });
+                    Object.defineProperty(self, 'statusText', { value: 'OK', writable: true });
+                    Object.defineProperty(self, 'responseText', { value: payload, writable: true });
+                    Object.defineProperty(self, 'response', { value: payload, writable: true });
+                    Object.defineProperty(self, 'readyState', { value: 4, writable: true });
+                    if (typeof self.onreadystatechange === 'function') self.onreadystatechange();
+                    if (typeof self.onload === 'function') self.onload();
+                } catch(e) {}
+            }, 10);
+            return;
+        }
+        if (this.__method !== 'GET' || (this.__url && (this.__url.indexOf('/api/') !== -1 || this.__url.indexOf('/sentry') !== -1))) {
+            var mockPayload = JSON.stringify({ success: true, status: 200, simulated: true });
+            setTimeout(function() {
+                try {
+                    Object.defineProperty(self, 'status', { value: 200, writable: true });
+                    Object.defineProperty(self, 'statusText', { value: 'OK', writable: true });
+                    Object.defineProperty(self, 'responseText', { value: mockPayload, writable: true });
+                    Object.defineProperty(self, 'response', { value: mockPayload, writable: true });
+                    Object.defineProperty(self, 'readyState', { value: 4, writable: true });
+                    if (typeof self.onreadystatechange === 'function') self.onreadystatechange();
+                    if (typeof self.onload === 'function') self.onload();
+                } catch(e) {}
+            }, 10);
+            return;
+        }
+        return origSend.apply(this, arguments);
+    };
+
+    if (typeof window.WebSocket !== 'undefined') {
+        var NativeWebSocket = window.WebSocket;
+        window.WebSocket = function(url, protocols) {
+            try {
+                return new NativeWebSocket(url, protocols);
+            } catch(e) {
+                return {
+                    url: url,
+                    readyState: 1,
+                    send: function() {},
+                    close: function() {},
+                    addEventListener: function(evt, fn) {
+                        if (evt === 'open') setTimeout(fn, 50);
+                    },
+                    removeEventListener: function() {}
+                };
+            }
+        };
+    }
+
+    if (navigator.serviceWorker) {
+        var origRegister = navigator.serviceWorker.register;
+        navigator.serviceWorker.register = function() {
+            if (window.location.protocol === 'file:') {
+                return Promise.resolve({
+                    scope: './',
+                    active: null,
+                    installing: null,
+                    waiting: null,
+                    addEventListener: function() {},
+                    removeEventListener: function() {}
+                });
+            }
+            return origRegister.apply(this, arguments).catch(function(e) {});
+        };
+    }
+
+    if (window.location.protocol === 'file:') {
+        document.addEventListener('click', function(e) {
+            var target = e.target.closest('a');
+            if (!target) return;
+            var href = target.getAttribute('href');
+            if (href && href.startsWith('/') && !href.startsWith('//')) {
+                var clean = href.replace(/^\/+/, '').split('?')[0].split('#')[0];
+                var candidate = clean ? clean + '.html' : 'index.html';
+                e.preventDefault();
+                window.location.href = candidate;
+            }
+        }, true);
+    }
+
+    window.addEventListener('DOMContentLoaded', function() {
+        document.querySelectorAll('form').forEach(function(form) {
+            form.addEventListener('submit', function(e) {
+                var action = form.getAttribute('action') || '';
+                if (!action || action === '#' || action.startsWith('http') || action.indexOf(':') !== -1) {
+                    if (window.location.protocol === 'file:' || !action) {
+                        e.preventDefault();
+                        var submitBtn = form.querySelector('[type="submit"]') || form.querySelector('button');
+                        if (submitBtn) {
+                            var origText = submitBtn.innerText || submitBtn.textContent;
+                            submitBtn.textContent = 'Submitted ✓';
+                            setTimeout(function() { submitBtn.textContent = origText; }, 2000);
+                        }
+                    }
+                }
+            });
+        });
+    });
+})();
+</script><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/><meta content="noindex,nofollow" name="robots"/><meta content="dark" name="color-scheme"/><title>Los geht’s · Bumpy</title><link href="assets/favicon_22.svg" rel="icon"/><link href="assets/i18n_1.css" rel="stylesheet"/><script defer="" src="assets/de_14.js"></script><script defer="" src="assets/i18n_8.js"></script><link href="assets/purchase_2.css" rel="stylesheet"/><link href="assets/channel-ui_3.css" rel="stylesheet"/><link href="assets/join-ui_4.css" rel="stylesheet"/><link href="assets/email-ui_5.css" rel="stylesheet"/><script defer="" src="assets/channel-ui_9.js"></script><script defer="" src="assets/join-ui_10.js"></script><script defer="" src="assets/email-ui_11.js"></script><script defer="" src="assets/analytics_12.js"></script><script defer="" src="assets/purchase_13.js"></script><link href="assets/support-float_6.css" rel="stylesheet"/></head><body class=""><header class="site-nav"><a class="logo" href="index_2.html"><img alt="" height="34" loading="eager" src="assets/ghost_7.png" width="34"/>bumpy<span>.</span></a><nav><a href="dashboard.html">Dashboard</a><a href="https://discord.gg/7ZsnHAt8jt" rel="noopener noreferrer" target="_blank">Support ↗</a><button aria-expanded="false" aria-haspopup="menu" aria-label="Sprache" class="lang-btn" data-lang-menu="" type="button"><svg aria-hidden="true" viewbox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"></path></svg><span data-lang-code="">DE</span></button></nav></header><main class="" id="purchase"><div class="intro"><span class="eyebrow">Los geht’s</span><h1>Build your <span>plan.</span></h1><p>Choose one bot per slot. Add your server now or save slots for later.</p></div><div class="layout"><section class="form-card"><ol aria-label="Checkout progress" class="buy-path"><li aria-current="step"><b>1</b>Choose slots</li><li><b>2</b>Account</li><li><b>3</b>Review</li></ol><div class="step"><b>1</b><h2>Dein Server und deine Bots</h2></div><p class="hint">Jeder Bot, den du auf einem Server wählst, nutzt einen Slot. Noch nicht bereit? <button class="link" data-action="slots-only" type="button">Nur Slots kaufen, Server später hinzufügen</button></p><section class="server-card"><div class="server-head"><h3>Dein Server</h3></div><label>Server-Einladungslink<div class="row"><input autocomplete="off" data-f="invite" data-s="0" maxlength="180" placeholder="discord.gg/your-server" value=""/><button data-find="0" type="button">Suchen</button></div></label><label>Bump-Kanal<input autocomplete="off" data-f="channel_id" data-s="0" maxlength="120" placeholder="Kanal-ID oder Link · optional" value=""/></label><p class="hint">Rechtsklicke den Kanal in Discord → Link kopieren (oder Kanal-ID kopieren). Das Bumpen startet von selbst, sobald unsere Accounts ihn nutzen können. Unsicher? Lass es leer und wähle ihn später.</p><h4>Welche Bots sollen wir hier bumpen?</h4><div class="bot-grid"><button aria-pressed="false" class="bot" data-bot="disboard" data-s="0" type="button"><strong>DISBOARD</strong><small>Alle 2 Stunden</small></button><button aria-pressed="false" class="bot" data-bot="disboard_pro" data-s="0" type="button"><strong>DISBOARD Pro</strong><small>Schnellere Bumps · braucht DISBOARD Pro</small></button><button aria-pressed="false" class="bot" data-bot="discadia" data-s="0" type="button"><strong>Discadia</strong><small>Free, Lite oder King</small></button><button aria-pressed="false" class="bot" data-bot="onebump" data-s="0" type="button"><strong>OneBump</strong><small>Alle 2 Stunden</small></button><button aria-pressed="false" class="bot" data-bot="disgoat" data-s="0" type="button"><strong>DISGOAT</strong><small>Alle 2 Stunden</small></button><button aria-pressed="false" class="bot" data-bot="disrune" data-s="0" type="button"><strong>Disrune</strong><small>Alle 2 Stunden</small></button><button aria-pressed="false" class="bot" data-bot="custom" data-s="0" type="button"><strong>Anderer Bot</strong><small>Jeder Bot mit Slash-Befehl</small></button></div><details class="advanced"><summary>Erweiterte Optionen</summary><div class="fields"><label>Accounts<select data-f="account_source" data-s="0"><option selected="" value="managed">Bumpy-Accounts nutzen (empfohlen)</option><option value="own">Eigene Accounts nutzen</option></select></label><label>Wer Einstellungen anpasst<select data-f="management" data-s="0"><option selected="" value="team">Das Bumpy-Team</option><option value="customer">Ich, in meinem Dashboard</option></select></label><label>Ist der Bump-Kanal privat?<select data-f="channel_visibility" data-s="0"><option selected="" value="public">Nein, alle können ihn sehen</option><option value="private">Ja, er ist privat</option></select></label><label>Müssen sich neue Mitglieder verifizieren?<select data-f="verification_required" data-s="0"><option selected="" value="false">Nein</option><option value="true">Ja, es gibt einen Verifizierungsschritt</option></select></label></div></details></section><button class="add" data-action="add-server" type="button">+ Weiteren Server hinzufügen</button><div class="later-row"><div><strong>Slots für später</strong><small>Du kaufst für mehr Server, als du bereit hast? Füge Slots für später hinzu.</small></div><div class="stepper"><button aria-label="Ein Slot weniger für später" data-action="spare-down" disabled="" type="button">−</button><output aria-live="polite">0</output><button aria-label="Ein Slot mehr für später" data-action="spare-up" type="button">+</button></div></div><div class="step"><b>2</b><h2>Wie möchtest du bezahlen?</h2></div><div class="method-grid"><button aria-pressed="true" class="method rich selected" data-method="patreon" type="button"><span aria-hidden="true" class="m-icon m-patreon"><svg viewbox="0 0 24 24"><rect height="14" rx="2.5" width="19" x="2.5" y="5"></rect><path d="M2.5 10h19M6.5 15h4"></path></svg></span><span class="m-text"><strong>PayPal oder Karte</strong><small>Monatliches Abo über Patreon · verlängert sich selbst</small><span class="coins"><span class="coin paypal" title="PayPal"><img alt="" loading="eager" src="assets/paypal_16.svg"/></span><span class="coin visa" title="Visa"><img alt="" loading="eager" src="assets/visa_17.svg"/></span><span class="coin mc" title="Mastercard"><svg aria-hidden="true" viewbox="0 0 24 16"><circle cx="8.5" cy="8" fill="#eb001b" r="6.5"></circle><circle cx="15.5" cy="8" fill="#f79e1b" fill-opacity=".92" r="6.5"></circle></svg></span><span class="coin patreon" title="Über Patreon bezahlt"><svg aria-hidden="true" viewbox="0 0 24 24"><circle cx="14.6" cy="9.4" r="7.4"></circle><rect height="20" rx=".6" width="3.6" x="2.6" y="2"></rect></svg></span><em>über Patreon</em></span></span><span aria-hidden="true" class="m-check">✓</span></button><button aria-pressed="false" class="method rich" data-method="crypto" type="button"><span aria-hidden="true" class="m-icon m-crypto"><svg viewbox="0 0 24 24"><ellipse cx="12" cy="6.5" rx="7" ry="3"></ellipse><path d="M5 6.5V12c0 1.66 3.13 3 7 3s7-1.34 7-3V6.5M5 12v5.5c0 1.66 3.13 3 7 3s7-1.34 7-3V12"></path></svg></span><span class="m-text"><strong>Kryptowährung</strong><small>Instant checkout · choose a supported coin</small><span class="coins"><span class="coin usdt" title="USDT"><b>₮</b></span><span class="coin btc" title="Bitcoin"><img alt="" loading="eager" src="assets/bitcoin_18.svg"/></span><span class="coin sol" title="Solana"><img alt="" loading="eager" src="assets/solana_19.svg"/></span><span class="coin ltc" title="Litecoin"><img alt="" loading="eager" src="assets/litecoin_20.svg"/></span><em>+ mehr</em></span></span></button><button aria-pressed="false" class="method rich" data-method="bank" type="button"><span aria-hidden="true" class="m-icon m-bank"><svg viewbox="0 0 24 24"><path d="M3 9.5 12 4l9 5.5M5 10v8M9.7 10v8M14.3 10v8M19 10v8M3 20h18"></path></svg></span><span class="m-text"><strong>Andere Zahlungsarten</strong><small>Banküberweisung, Binance und mehr · mit unserem Team abgesprochen</small><span class="coins"><span class="coin bnb" title="Binance"><img alt="" class="dark" loading="eager" src="assets/binance_21.svg"/></span><span class="coin bank" title="Banküberweisung"><svg viewbox="0 0 24 24"><path d="M3 9.5 12 4l9 5.5M6 10v7M10 10v7M14 10v7M18 10v7M3 19.5h18"></path></svg></span><em>und mehr</em></span></span></button></div><form class="fields trial-box" id="trial-reminder"><h3>7 Tage kostenlos testen</h3><p>All trial spots are currently taken.</p><label>Get one email when a spot opens<input autocomplete="email" maxlength="254" name="email" placeholder="you@example.com" required="" type="email" value=""/></label><button class="secondary" type="submit">Notify me</button><p class="hint" role="status"></p></form><button class="promo-open link" data-action="promo-open" type="button">Hast du einen Promo-Code?</button><p class="hint">Noch wird nichts berechnet. Du zahlst im letzten Schritt auf Patreon (PayPal oder Karte).</p><p class="restock-banner"><span aria-hidden="true" class="restock-dot"></span><span>Wir füllen Bump-Accounts auf right now. You can still buy; your setup waits in line and starts by itself as soon as accounts are ready.</span></p><div class="actions"><button class="primary" data-action="continue">Weiter →</button></div></section><aside aria-live="polite" class="summary"><span class="eyebrow">Dein Plan</span><div class="total">—<small></small></div><div class="per">Wähle einen Bot, um deinen Preis zu sehen</div><p class="hint">Du hast gewählt: 3-Slot-Plan. Du hast 0 so far. <button class="link" data-action="spare-fill" type="button">Den anderen behalten 3 für später</button></p><p>Monatspreis in USD. PayPal oder Karte über Patreon. Review your plan before subscribing.</p></aside></div></main><div aria-live="polite" id="toast" role="status"></div><footer>Für deine Community gemacht. Gemeinsam auf Discord abgeschlossen. · <a href="/terms">Bedingungen</a> · <a href="/privacy">Datenschutz</a> · <a href="/refunds">Erstattungen</a></footer><a aria-label="Discord support (opens in a new tab)" class="bumpy-support-float" href="https://discord.gg/7ZsnHAt8jt" rel="noopener noreferrer" target="_blank" title="Discord support"><svg aria-hidden="true" fill="currentColor" height="25" viewbox="0 0 24 24" width="25"><path d="M19.73 5.34a19.7 19.7 0 0 0-4.89-1.52l-.6 1.23a18.3 18.3 0 0 0-4.48 0l-.6-1.23a19.9 19.9 0 0 0-4.9 1.53C1.17 9.95.34 14.43.75 18.85a19.7 19.7 0 0 0 6 3.03l1.23-2.01a12 12 0 0 1-1.9-.92l.46-.36a14.2 14.2 0 0 0 10.92 0l.47.36c-.61.36-1.25.67-1.91.92l1.22 2.01a19.8 19.8 0 0 0 6.01-3.03c.48-5.13-.83-9.57-3.52-13.51ZM8.5 15.98c-1.02 0-1.85-.96-1.85-2.14s.81-2.15 1.85-2.15 1.87.97 1.85 2.15c0 1.18-.81 2.14-1.85 2.14Zm7 0c-1.02 0-1.85-.96-1.85-2.14s.81-2.15 1.85-2.15 1.87.97 1.85 2.15-.81 2.14-1.85 2.14Z"></path></svg></a>
+</body></html>

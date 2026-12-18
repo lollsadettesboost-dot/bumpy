@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="fr"><head><script id="__exst_runtime_engine__">
+(function() {
+    window.$_TSR = window.$_TSR || {
+        t: new Map(),
+        buffer: [],
+        initialized: true,
+        h: function() {},
+        router: { manifest: {} }
+    };
+    window.__NUXT__ = window.__NUXT__ || {};
+    window.__NEXT_DATA__ = window.__NEXT_DATA__ || { props: { pageProps: {} }, page: "", query: {}, buildId: "" };
+
+    window.addEventListener('error', function(e) {
+        if (e && e.message && (e.message.indexOf('$_TSR') !== -1 || e.message.indexOf('hydration') !== -1 || e.message.indexOf('Minified React error') !== -1 || e.message.indexOf('Cannot set properties of undefined') !== -1)) {
+            e.preventDefault();
+            if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+        }
+    }, true);
+
+    function uncloak() {
+        try {
+            if (document.body) {
+                ['is-booting', 'loading', 'is-loading', 'page-loading'].forEach(function(c) {
+                    document.body.classList.remove(c);
+                });
+            }
+            document.querySelectorAll('.invisible').forEach(function(el) {
+                el.classList.remove('invisible');
+            });
+            document.querySelectorAll('[role="dialog"]').forEach(function(d) {
+                var lbl = (d.getAttribute('aria-label') || '').toLowerCase();
+                var txt = (d.innerText || '').toLowerCase();
+                if (lbl.indexOf('boot') !== -1 || txt.indexOf('sys.boot') !== -1) {
+                    d.style.display = 'none';
+                }
+            });
+        } catch(e) {}
+    }
+    window.addEventListener('DOMContentLoaded', uncloak);
+    setTimeout(uncloak, 100);
+    setTimeout(uncloak, 500);
+
+    try {
+        var ls = {};
+        for (var k in ls) {
+            try { if (localStorage.getItem(k) === null) localStorage.setItem(k, ls[k]); } catch(e) {}
+        }
+        var ss = {"bumpy-visit": "e8eb4cfa-64e2-42a2-8e73-f0ec81f7604c"};
+        for (var k in ss) {
+            try { if (sessionStorage.getItem(k) === null) sessionStorage.setItem(k, ss[k]); } catch(e) {}
+        }
+    } catch(e) {}
+
+    var capturedAPIs = [];
+    function findMatch(url, method) {
+        if (!url) return null;
+        var clean = url.split('#')[0];
+        for (var i = 0; i < capturedAPIs.length; i++) {
+            var c = capturedAPIs[i];
+            if (c.url === clean) return c;
+            try {
+                var p1 = new URL(clean, window.location.origin).pathname;
+                var p2 = new URL(c.url, window.location.origin).pathname;
+                if (p1 === p2 && p1 !== '/' && p1 !== '') return c;
+            } catch(e) {}
+        }
+        return null;
+    }
+
+    var origFetch = window.fetch;
+    if (typeof origFetch === 'function') {
+        window.fetch = function(input, init) {
+            var url = typeof input === 'string' ? input : (input && input.url ? input.url : '');
+            var method = (init && init.method ? init.method : 'GET').toUpperCase();
+            var match = findMatch(url, method);
+            if (match) {
+                var payload = typeof match.payload === 'string' ? match.payload : JSON.stringify(match.payload);
+                return Promise.resolve(new Response(payload, {
+                    status: match.status || 200,
+                    headers: { 'Content-Type': match.content_type || 'application/json' }
+                }));
+            }
+            if (method !== 'GET' || url.indexOf('/api/') !== -1 || url.indexOf('/analytics') !== -1 || url.indexOf('/sentry') !== -1) {
+                return Promise.resolve(new Response(JSON.stringify({ success: true, status: 200, simulated: true }), {
+                    status: 200,
+                    headers: { 'Content-Type': 'application/json' }
+                }));
+            }
+            return origFetch.apply(this, arguments).catch(function() {
+                return new Response(JSON.stringify({ success: true, simulated: true }), {
+                    status: 200,
+                    headers: { 'Content-Type': 'application/json' }
+                });
+            });
+        };
+    }
+
+    var origOpen = XMLHttpRequest.prototype.open;
+    var origSend = XMLHttpRequest.prototype.send;
+    XMLHttpRequest.prototype.open = function(method, url) {
+        this.__method = (method || 'GET').toUpperCase();
+        this.__url = url;
+        return origOpen.apply(this, arguments);
+    };
+    XMLHttpRequest.prototype.send = function(body) {
+        var match = findMatch(this.__url, this.__method);
+        var self = this;
+        if (match) {
+            var payload = typeof match.payload === 'string' ? match.payload : JSON.stringify(match.payload);
+            setTimeout(function() {
+                try {
+                    Object.defineProperty(self, 'status', { value: match.status || 200, writable: true });
+                    Object.defineProperty(self, 'statusText', { value: 'OK', writable: true });
+                    Object.defineProperty(self, 'responseText', { value: payload, writable: true });
+                    Object.defineProperty(self, 'response', { value: payload, writable: true });
+                    Object.defineProperty(self, 'readyState', { value: 4, writable: true });
+                    if (typeof self.onreadystatechange === 'function') self.onreadystatechange();
+                    if (typeof self.onload === 'function') self.onload();
+                } catch(e) {}
+            }, 10);
+            return;
+        }
+        if (this.__method !== 'GET' || (this.__url && (this.__url.indexOf('/api/') !== -1 || this.__url.indexOf('/sentry') !== -1))) {
+            var mockPayload = JSON.stringify({ success: true, status: 200, simulated: true });
+            setTimeout(function() {
+                try {
+                    Object.defineProperty(self, 'status', { value: 200, writable: true });
+                    Object.defineProperty(self, 'statusText', { value: 'OK', writable: true });
+                    Object.defineProperty(self, 'responseText', { value: mockPayload, writable: true });
+                    Object.defineProperty(self, 'response', { value: mockPayload, writable: true });
+                    Object.defineProperty(self, 'readyState', { value: 4, writable: true });
+                    if (typeof self.onreadystatechange === 'function') self.onreadystatechange();
+                    if (typeof self.onload === 'function') self.onload();
+                } catch(e) {}
+            }, 10);
+            return;
+        }
+        return origSend.apply(this, arguments);
+    };
+
+    if (typeof window.WebSocket !== 'undefined') {
+        var NativeWebSocket = window.WebSocket;
+        window.WebSocket = function(url, protocols) {
+            try {
+                return new NativeWebSocket(url, protocols);
+            } catch(e) {
+                return {
+                    url: url,
+                    readyState: 1,
+                    send: function() {},
+                    close: function() {},
+                    addEventListener: function(evt, fn) {
+                        if (evt === 'open') setTimeout(fn, 50);
+                    },
+                    removeEventListener: function() {}
+                };
+            }
+        };
+    }
+
+    if (navigator.serviceWorker) {
+        var origRegister = navigator.serviceWorker.register;
+        navigator.serviceWorker.register = function() {
+            if (window.location.protocol === 'file:') {
+                return Promise.resolve({
+                    scope: './',
+                    active: null,
+                    installing: null,
+                    waiting: null,
+                    addEventListener: function() {},
+                    removeEventListener: function() {}
+                });
+            }
+            return origRegister.apply(this, arguments).catch(function(e) {});
+        };
+    }
+
+    if (window.location.protocol === 'file:') {
+        document.addEventListener('click', function(e) {
+            var target = e.target.closest('a');
+            if (!target) return;
+            var href = target.getAttribute('href');
+            if (href && href.startsWith('/') && !href.startsWith('//')) {
+                var clean = href.replace(/^\/+/, '').split('?')[0].split('#')[0];
+                var candidate = clean ? clean + '.html' : 'index.html';
+                e.preventDefault();
+                window.location.href = candidate;
+            }
+        }, true);
+    }
+
+    window.addEventListener('DOMContentLoaded', function() {
+        document.querySelectorAll('form').forEach(function(form) {
+            form.addEventListener('submit', function(e) {
+                var action = form.getAttribute('action') || '';
+                if (!action || action === '#' || action.startsWith('http') || action.indexOf(':') !== -1) {
+                    if (window.location.protocol === 'file:' || !action) {
+                        e.preventDefault();
+                        var submitBtn = form.querySelector('[type="submit"]') || form.querySelector('button');
+                        if (submitBtn) {
+                            var origText = submitBtn.innerText || submitBtn.textContent;
+                            submitBtn.textContent = 'Submitted ✓';
+                            setTimeout(function() { submitBtn.textContent = origText; }, 2000);
+                        }
+                    }
+                }
+            });
+        });
+    });
+})();
+</script><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/><meta content="dark" name="color-scheme"/><meta content="#111216" name="theme-color"/>
+<title>FAQ : questions sur l’auto bump DISBOARD | Bumpy</title>
+<meta content="Réponses sur Bumpy : comment fonctionne l’auto bump DISBOARD, les cooldowns, l’espacement, les bots de bump, l’essai gratuit, les paiements et l’accès à vie." name="description"/>
+<link href="assets/faq_17.bin" rel="canonical"/><link href="assets/faq_16.bin" hreflang="en" rel="alternate"/><link href="assets/faq_9.bin" hreflang="es" rel="alternate"/><link href="assets/faq_19.bin" hreflang="pt-BR" rel="alternate"/><link href="assets/faq_17.bin" hreflang="fr" rel="alternate"/><link href="assets/faq_10.bin" hreflang="de" rel="alternate"/><link href="assets/faq_15.bin" hreflang="tr" rel="alternate"/><link href="assets/faq_13.bin" hreflang="ru" rel="alternate"/><link href="assets/faq_11.bin" hreflang="pl" rel="alternate"/><link href="assets/faq_18.bin" hreflang="ja" rel="alternate"/><link href="assets/faq_12.bin" hreflang="ko" rel="alternate"/><link href="assets/faq_16.bin" hreflang="x-default" rel="alternate"/><meta content="index,follow,max-image-preview:large" name="robots"/>
+<meta content="website" property="og:type"/><meta content="Bumpy" property="og:site_name"/><meta content="https://autobumper.cc/fr/faq" property="og:url"/><meta content="FAQ Bumpy" property="og:title"/><meta content="Réponses sur l’auto bump DISBOARD, l’essai gratuit et les paiements." property="og:description"/><meta content="https://autobumper.cc/og-cover.png?v=20260930" property="og:image"/><meta content="summary_large_image" name="twitter:card"/>
+<link href="assets/favicon_14.svg" rel="icon"/><link href="assets/i18n_1.css" rel="stylesheet"/><script defer="" src="assets/fr_7.js"></script><script defer="" src="assets/i18n_6.js"></script><link href="assets/landing_2.css" rel="stylesheet"/><script defer="" src="assets/landing_8.js"></script><script defer="" src="assets/analytics_5.js"></script><script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","@id":"https://autobumper.cc/faq#faq","mainEntity":[{"@type":"Question","name":"What does a DISBOARD auto bumper do?","acceptedAnswer":{"@type":"Answer","text":"DISBOARD bumping refreshes your server’s position on its listing. Bumpy sends eligible bumps for you, checks for DISBOARD’s success reply, and shows the last confirmed bump in your dashboard. Your server still needs its DISBOARD listing and a bump channel."}},{"@type":"Question","name":"How does Bumpy’s Discord auto bumper work?","acceptedAnswer":{"@type":"Answer","text":"Paste your server invite and choose your bot. Setup is automatic: Bumpy’s accounts join your server, get access to your bump channel, pass a first check and start bumping. Your dashboard shows confirmed bumps, the next attempt, account health and settings, and Bumpy messages you on Discord if anything needs you."}},{"@type":"Question","name":"Auto bumping or a bump reminder?","acceptedAnswer":{"@type":"Answer","text":"A reminder asks someone to come back and send the command. Bumpy sends it through our hosted service, so you do not need to keep a computer or browser open. If a temporary failure happens, it waits and retries instead of counting a failed attempt as a bump."}},{"@type":"Question","name":"How often can my server bump?","acceptedAnswer":{"@type":"Answer","text":"Standard DISBOARD timing is two hours. Eligible servers with DISBOARD’s separate Pro subscription can bump sooner, subject to its rolling limit. Bumpy does not include that subscription or bypass the limit: it follows the actual cooldown replies, your chosen delays and the spacing between your servers. Read the cooldown guide."}},{"@type":"Question","name":"Why use spacing across multiple servers?","acceptedAnswer":{"@type":"Answer","text":"Spacing spreads your servers’ bumps across the cooldown window instead of grouping them together. For example, four servers on a two-hour cooldown can target a 30-minute gap. Each server still respects its own cooldown. Actual times can shift with extra delays, retries and availability."}},{"@type":"Question","name":"What happens if DISBOARD is down or an account needs attention?","acceptedAnswer":{"@type":"Answer","text":"Temporary failures retry with a wait between attempts, and your other servers carry on. The health check finds account and permission problems and fixes what it can on its own, such as inviting removed accounts back. DISBOARD setups keep going with at least two healthy accounts. If something needs you, Bumpy messages you on Discord."}},{"@type":"Question","name":"Does one plan include every bump bot?","acceptedAnswer":{"@type":"Answer","text":"No. Each slot covers one listing bot on one server: DISBOARD, DISBOARD Pro, Discadia, OneBump or another compatible bot. Each extra bot on the same server uses another slot, and Bumpy reuses the accounts already in that server. Other bots need a slash command without required options, run at least 15 minutes apart with one to four accounts, and record command sends rather than a verified listing bump. Compare bump bots."}},{"@type":"Question","name":"What does the free trial include?","acceptedAnswer":{"@type":"Answer","text":"The 7-day free trial covers one slot with the full dashboard, timing controls, account cycling and health checks. Request it on the website; once it is approved, Bumpy sets everything up automatically. There is no automatic charge when it ends."}},{"@type":"Question","name":"How do payments and lifetime access work?","acceptedAnswer":{"@type":"Answer","text":"Plans are priced in USD. Card and PayPal checkout runs through Patreon, and crypto checkout (USDT, BTC, SOL, LTC and more) is built in: both start setup automatically. Binance and bank transfer are confirmed by our team, then setup starts on its own. Lifetime is a one-time $69.99 payment for one slot, arranged with our team on Discord."}},{"@type":"Question","name":"Will this guarantee members or make account automation risk-free?","acceptedAnswer":{"@type":"Answer","text":"No service can guarantee new members, top placement, uninterrupted bumps or account safety. Bumpy helps keep your visibility consistent. Discord and listing services control access, limits and enforcement, and account automation can lead to restrictions."}},{"@type":"Question","name":"Already a customer? How do I log in?","acceptedAnswer":{"@type":"Answer","text":"Use the Login button to open your dashboard. If you cannot find your login, message us on Discord and we will help."}}],"url":"https://autobumper.cc/faq"}</script><link href="assets/support-float_3.css" rel="stylesheet"/></head>
+<body class="faq-page js-motion"><a class="skip" href="#main">Aller au contenu</a>
+<header class="site-header"><div class="nav-shell"><a aria-label="Accueil Bumpy" class="logo" href="fr.html"><span><img alt="" height="36" loading="eager" src="assets/ghost_4.png" width="36"/></span>bumpy<span class="logo-dot">.</span></a><nav aria-label="Navigation principale"><a href="/fr#how-it-works">Comment ça marche</a><a href="/fr#pricing">Tarifs</a><a href="fr_features.html">Fonctionnalités</a><a aria-current="page" href="assets/faq_17.bin">FAQ</a></nav><div class="nav-actions"><button aria-expanded="false" aria-haspopup="menu" aria-label="Langue" class="lang-btn" data-lang-menu="" type="button"><svg aria-hidden="true" viewbox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"></path></svg><span data-lang-code="">FR</span></button><a class="login-link" href="dashboard.html">Login <svg aria-hidden="true" viewbox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"></path></svg></a><a class="button small primary" href="purchase_trial_1.html">Essai gratuit<svg aria-hidden="true" viewbox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"></path></svg></a></div></div></header>
+<main id="main">
+<section class="section wrap faq-section faq-page-section" id="faq"><div class="section-heading reveal is-visible"><span class="eyebrow">L’AUTO BUMP DISBOARD, EXPLIQUÉ</span><h1>Bonnes questions.<br/>Réponses claires.</h1><p>Une autre question ?<br/><a href="https://discord.gg/7ZsnHAt8jt" rel="noopener noreferrer" target="_blank">Parlez-nous sur Discord ↗</a></p><p class="faq-guides">Guides : <a href="fr_guides_disboard-auto-bump.html">Auto bump sur DISBOARD</a> · <a href="fr_guides_disboard-bump-cooldown.html">Cooldowns de bump</a> · <a href="fr_guides_discord-bump-bots.html">Bots de bump comparés</a></p></div><div class="faq-list" id="disboard-auto-bumper"><details><summary>Que fait un auto bumper DISBOARD ?<span aria-hidden="true">+</span></summary><p>Bumper sur DISBOARD rafraîchit la position de votre serveur dans l’annuaire. Bumpy envoie pour vous les bumps autorisés, vérifie la réponse de succès de DISBOARD et affiche le dernier bump confirmé sur votre tableau de bord. Votre serveur doit toujours avoir sa fiche DISBOARD et un salon de bump.</p></details><details><summary>Comment fonctionne l’auto bumper Discord de Bumpy ?<span aria-hidden="true">+</span></summary><p>Collez l’invitation de votre serveur et choisissez votre bot. La configuration est automatique : les comptes de Bumpy rejoignent votre serveur, obtiennent l’accès à votre salon de bump, passent une première vérification et commencent à bumper. Votre tableau de bord affiche les bumps confirmés, la prochaine tentative, l’état des comptes et les réglages, et Bumpy vous écrit sur Discord si quelque chose a besoin de vous.</p></details><details><summary>Auto bump ou rappel de bump ?<span aria-hidden="true">+</span></summary><p>Un rappel demande à quelqu’un de revenir envoyer la commande. Bumpy l’envoie via notre service hébergé, vous n’avez donc pas besoin de laisser un ordinateur ou un navigateur ouvert. En cas d’échec temporaire, il attend et réessaie au lieu de compter une tentative ratée comme un bump.</p></details><details><summary>À quelle fréquence mon serveur peut-il bumper ?<span aria-hidden="true">+</span></summary><p>Le timing standard de DISBOARD est de deux heures. Les serveurs éligibles avec l’abonnement Pro séparé de DISBOARD peuvent bumper plus tôt, dans sa limite glissante. Bumpy n’inclut pas cet abonnement et ne contourne pas la limite : il suit les vraies réponses de cooldown, vos délais choisis et l’espacement entre vos serveurs. <a href="fr_guides_disboard-bump-cooldown.html">Lire le guide des cooldowns</a>.</p></details><details><summary>Pourquoi espacer plusieurs serveurs ?<span aria-hidden="true">+</span></summary><p>L’espacement répartit les bumps de vos serveurs sur la fenêtre de cooldown au lieu de les regrouper. Par exemple, quatre serveurs avec un cooldown de deux heures peuvent viser un écart de 30 minutes. Chaque serveur respecte toujours son propre cooldown. Les horaires réels peuvent varier avec les délais supplémentaires, les nouveaux essais et la disponibilité.</p></details><details><summary>Que se passe-t-il si DISBOARD est en panne ou si un compte a besoin d’attention ?<span aria-hidden="true">+</span></summary><p>Les échecs temporaires sont réessayés avec une attente entre les tentatives, et vos autres serveurs continuent. Le bilan de santé repère les problèmes de comptes et de permissions et corrige seul ce qu’il peut, comme réinviter les comptes retirés. Les configurations DISBOARD continuent avec au moins deux comptes en bon état. Si quelque chose a besoin de vous, Bumpy vous écrit sur Discord.</p></details><details><summary>Une formule inclut-elle tous les bots de bump ?<span aria-hidden="true">+</span></summary><p>Non. Chaque slot couvre un bot d’annuaire sur un serveur : DISBOARD, DISBOARD Pro, Discadia, OneBump ou un autre bot compatible. Chaque bot supplémentaire sur le même serveur utilise un autre slot, et Bumpy réutilise les comptes déjà présents sur ce serveur. Les autres bots ont besoin d’une commande slash sans option obligatoire, tournent avec au moins 15 minutes d’écart avec un à quatre comptes, et enregistrent les envois de commande plutôt qu’un bump vérifié. <a href="fr_guides_discord-bump-bots.html">Comparer les bots de bump</a>.</p></details><details><summary>Que comprend l’essai gratuit ?<span aria-hidden="true">+</span></summary><p>L’essai gratuit de 7 jours couvre un slot avec le tableau de bord complet, les réglages de timing, la rotation des comptes et les bilans de santé. Demandez-le sur le site ; une fois approuvé, Bumpy configure tout automatiquement. Aucun prélèvement automatique à la fin.</p></details><details><summary>Comment fonctionnent les paiements et l’accès à vie ?<span aria-hidden="true">+</span></summary><p>Les formules sont en USD. Le paiement par carte et PayPal passe par Patreon, et le paiement crypto (USDT, BTC, SOL, LTC et plus) est intégré : les deux lancent la configuration automatiquement. Binance et le virement sont confirmés par notre équipe, puis la configuration démarre toute seule. L’accès à vie est un paiement unique de 69,99 $ pour un slot, organisé avec notre équipe sur Discord.</p></details><details><summary>Est-ce que cela garantit des membres ou rend l’automatisation des comptes sans risque ?<span aria-hidden="true">+</span></summary><p>Aucun service ne peut garantir de nouveaux membres, la première place, des bumps ininterrompus ou la sécurité des comptes. Bumpy aide à garder votre visibilité régulière. Discord et les services d’annuaire contrôlent l’accès, les limites et les sanctions, et l’automatisation de comptes peut entraîner des restrictions.</p></details><details><summary>Déjà client ? Comment me connecter ?<span aria-hidden="true">+</span></summary><p>Use the Login button to open your dashboard. If you cannot find your login, message us on Discord and we will help.</p></details></div></section>
+<section class="wrap final-section reveal is-visible"><div class="final-glow"></div><img alt="Fantôme, la mascotte de Bumpy" height="85" loading="eager" src="assets/ghost_4.png" width="85"/><span class="eyebrow">LE PROCHAIN MOMENT DE VOTRE COMMUNAUTÉ COMMENCE ICI</span><h2>Les bons serveurs<br/>méritent d’être vus.</h2><p>Faites de la place pour ce que vous aimez : votre communauté.</p><a class="button primary" href="purchase.html">Lançons votre serveur<svg aria-hidden="true" viewbox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"></path></svg></a><small>Commencez par un essai gratuit de 7 jours. La configuration est automatique.</small></section>
+</main><footer class="wrap site-footer"><div><a aria-label="Accueil Bumpy" class="logo" href="fr.html"><span><img alt="" height="36" loading="eager" src="assets/ghost_4.png" width="36"/></span>bumpy<span class="logo-dot">.</span></a><p>Un timing réfléchi pour les communautés qui grandissent.</p></div><div><a href="/fr#pricing">Formules</a><a href="assets/faq_17.bin">FAQ</a><a href="fr_guides_disboard-auto-bump.html">Guide de l’auto bump DISBOARD</a><a href="fr_guides_disboard-bump-cooldown.html">Cooldowns de bump</a><a href="fr_guides_discord-bump-bots.html">Bots de bump comparés</a><a href="https://discord.gg/7ZsnHAt8jt" rel="noopener noreferrer" target="_blank">Support</a><a href="dashboard.html">Login</a><a href="terms.html">Conditions</a><a href="privacy.html">Confidentialité</a><a href="refunds.html">Remboursements</a></div><p class="legal">© 2026 Bumpy. Un service indépendant de bump automatique pour Discord. Non affilié à Discord, DISBOARD, Discadia ou OneBump. Les règles et cooldowns des plateformes s’appliquent. Les résultats et une disponibilité ininterrompue ne sont pas garantis.</p></footer><a aria-label="Discord support (opens in a new tab)" class="bumpy-support-float" href="https://discord.gg/7ZsnHAt8jt" rel="noopener noreferrer" target="_blank" title="Discord support"><svg aria-hidden="true" fill="currentColor" height="25" viewbox="0 0 24 24" width="25"><path d="M19.73 5.34a19.7 19.7 0 0 0-4.89-1.52l-.6 1.23a18.3 18.3 0 0 0-4.48 0l-.6-1.23a19.9 19.9 0 0 0-4.9 1.53C1.17 9.95.34 14.43.75 18.85a19.7 19.7 0 0 0 6 3.03l1.23-2.01a12 12 0 0 1-1.9-.92l.46-.36a14.2 14.2 0 0 0 10.92 0l.47.36c-.61.36-1.25.67-1.91.92l1.22 2.01a19.8 19.8 0 0 0 6.01-3.03c.48-5.13-.83-9.57-3.52-13.51ZM8.5 15.98c-1.02 0-1.85-.96-1.85-2.14s.81-2.15 1.85-2.15 1.87.97 1.85 2.15c0 1.18-.81 2.14-1.85 2.14Zm7 0c-1.02 0-1.85-.96-1.85-2.14s.81-2.15 1.85-2.15 1.87.97 1.85 2.15-.81 2.14-1.85 2.14Z"></path></svg></a></body></html>

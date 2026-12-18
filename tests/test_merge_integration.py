@@ -74,6 +74,26 @@ class IntegratedApplicationTests(unittest.TestCase):
             'guild_id':'888888888888888888','listing':'DISBOARD','interval_minutes':120,
         }).status_code, 401)
 
+    def test_captured_home_uses_local_prices_and_real_preview_endpoint(self):
+        home = self.client.get('/')
+        self.assertIn('/static/site/landing_2.css', home.text)
+        self.assertIn('/purchase?plan=3', home.text)
+        self.assertIn('$7.99', home.text)
+        self.assertIn('"24": 4799', home.text)
+        self.assertIn('id="slot-count"', home.text)
+        self.assertNotIn('capturedAPIs', home.text)
+        self.assertNotIn('autobumper.cc', home.text)
+        self.assertEqual(self.client.get('/static/site/landing_2.css').status_code, 200)
+        self.assertEqual(self.client.post('/api/preview', json={'invite': 'example'}).status_code, 401)
+        self.client.cookies.set('sid', 'live-session')
+        with patch('app.main.discord.resolve_invite', return_value={
+            'guild_id': '123', 'guild_name': 'Fixture', 'icon': None, 'members': 12,
+        }) as resolve:
+            result = self.client.post('/api/preview', json={'invite': 'https://discord.gg/example'})
+        self.assertEqual(result.status_code, 200)
+        self.assertEqual(result.json()['guild_name'], 'Fixture')
+        resolve.assert_called_once_with('example')
+
     def test_reminder_oauth_uses_separate_redirect_and_cookie(self):
         def transport(request):
             if request.url.path.endswith('/oauth2/token'):
